@@ -1,5 +1,6 @@
 @extends('layouts.public')
 @section('title', 'Pesan Sayur')
+@section('bodyClass', 'page-catalog')
 
 @section('hero')
 @php
@@ -11,14 +12,14 @@
     <div class="container hero-grid">
         {{-- Kolom kiri: pesan utama dan aksi --}}
         <div class="hero-left">
-            <div class="hero-eyebrow">Sayur Hidroponik</div>
-            <h1 class="hero-title" id="heroTitle">
+            <div class="hero-eyebrow" data-load style="--i:1">Sayur Hidroponik</div>
+            <h1 class="hero-title" id="heroTitle" data-load style="--i:2">
                 <span class="hero-light">Segar Dipetik</span>
                 <span>Langsung dari</span>
                 <span><mark class="hero-mark">Kebun</mark> Kami</span>
             </h1>
-            <p class="hero-lead">Selada keriting hijau dan pakcoy dari {{ $tableCount }} meja hidroponik Tunika Farm. Dikirim setiap Senin, Rabu, dan Jumat.</p>
-            <div class="hero-actions">
+            <p class="hero-lead" data-load style="--i:3">Selada keriting hijau dan pakcoy dari {{ $tableCount }} meja hidroponik Tunika Farm. Dikirim setiap Senin, Rabu, dan Jumat.</p>
+            <div class="hero-actions" data-load style="--i:4">
                 <a class="btn btn-primary rounded-pill hero-btn" href="#pesan">Pesan Sekarang</a>
             </div>
         </div>
@@ -26,17 +27,17 @@
         {{-- Kolom tengah: foto vertikal setinggi hero --}}
         <div class="hero-media">
             @if ($hasPhoto)
-                <img class="hero-media-photo" src="{{ asset('images/hero-kebun.jpg') }}" alt="Selada hidroponik di meja produksi Tunika Farm" fetchpriority="high">
+                <img class="hero-media-photo" data-load style="--i:5" src="{{ asset('images/hero-kebun.jpg') }}" alt="Selada hidroponik di meja produksi Tunika Farm" fetchpriority="high">
             @else
                 {{-- ganti dengan foto asli kebun Tunika Farm: simpan di public/images/hero-kebun.jpg, blok ini otomatis memakainya --}}
-                <img class="hero-media-cutout" src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
+                <img class="hero-media-cutout" data-load style="--i:5" src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
             @endif
         </div>
 
         {{-- Kolom kanan: goresan hiasan dan sorotan produk dari data asli --}}
         <div class="hero-right">
             @if ($highlight)
-                <div class="hero-feature">
+                <div class="hero-feature" data-load style="--i:6">
                     <h2 class="hero-feature-name">{{ $highlight->name }}</h2>
                     <div class="hero-feature-meta">{{ rupiah($highlight->price_per_kg) }}/kg · {{ $highlight->stock_kg > 0 ? 'stok '.fmt_kg($highlight->stock_kg) : 'stok habis' }}</div>
                     <p class="hero-feature-text">{{ $highlight->name }} ditanam hidroponik di Tunika Farm dan dikirim setiap Senin, Rabu, atau Jumat. Pilih sayurnya di bawah, isi alamat, lalu bayar transfer langsung di website ini.</p>
@@ -48,9 +49,13 @@
 @endsection
 
 @section('content')
+@php
+    // Jika ada error validasi, bagian form langsung tampil tanpa animasi supaya pesan error terlihat.
+    $rv = fn (int $delay = 0) => $errors->any() ? '' : 'data-reveal data-reveal-delay="'.$delay.'"';
+@endphp
 <section id="pesan" class="hero-order" aria-labelledby="pesanTitle">
-    <h2 class="hero-order-title" id="pesanTitle">Pesan Sayur</h2>
-    <p class="hero-order-note">Pilih sayur dulu, lalu isi alamat pengiriman. Minimal pesanan mengikuti jarak alamatmu ke kebun: {{ \App\Models\Area::MIN_KG_NEAR }} kg sampai {{ \App\Models\Area::FAR_KM }} km, {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh. Harga sama untuk semua pembeli, pembayaran lewat transfer setelah memesan.</p>
+    <h2 class="hero-order-title" id="pesanTitle" {!! $rv(0) !!}>Pesan Sayur</h2>
+    <p class="hero-order-note" {!! $rv(80) !!}>Pilih sayur dulu, lalu isi alamat pengiriman. Minimal pesanan mengikuti jarak alamatmu ke kebun: {{ \App\Models\Area::MIN_KG_NEAR }} kg sampai {{ \App\Models\Area::FAR_KM }} km, {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh. Harga sama untuk semua pembeli, pembayaran lewat transfer setelah memesan.</p>
 
     @if ($errors->any())
         <div class="alert alert-danger" role="alert">Pesanan belum terkirim. Periksa isian yang ditandai merah.</div>
@@ -61,11 +66,11 @@
         <div class="row g-4 align-items-start">
             {{-- Langkah 1: katalog. Klik kartu untuk memilih, klik lagi untuk membatalkan. --}}
             <section class="col-lg-7" aria-labelledby="stepSayur" id="katalog">
-                <h3 class="order-step" id="stepSayur"><span>1</span> Pilih sayur</h3>
+                <h3 class="order-step" id="stepSayur" {!! $rv(0) !!}><span>1</span> Pilih sayur</h3>
                 @error('qty') <div class="alert alert-warning" role="alert">{{ $message }}</div> @enderror
                 <div class="row g-3">
                     @forelse ($products as $product)
-                        <div class="col-md-6">
+                        <div class="col-md-6" {!! $rv($loop->index * 80) !!}>
                             <label class="product-pick" for="pick-{{ $product->id }}">
                                 <input class="product-pick-input" type="checkbox" id="pick-{{ $product->id }}" data-id="{{ $product->id }}"
                                        @checked((float) str_replace(',', '.', (string) old('qty.'.$product->id, 0)) > 0) @disabled($product->stock_kg <= 0)>
@@ -95,9 +100,9 @@
             </section>
 
             <aside class="col-lg-5">
-                <div class="card order-summary">
+                <div class="card order-summary" {!! $rv(120) !!}>
                     <div class="card-body d-flex flex-column gap-3">
-                        <div id="emptyPick" class="alert alert-info mb-0" role="status">Klik sayur di sebelah kiri untuk mulai memesan.</div>
+                        <div id="emptyPick" class="order-hint" role="status">Klik sayur di sebelah kiri untuk mulai memesan.</div>
 
                         {{-- Langkah 2: data pemesan dan alamat. Terkunci sampai ada sayur dipilih. --}}
                         <fieldset class="order-fieldset" id="stepAlamat">
