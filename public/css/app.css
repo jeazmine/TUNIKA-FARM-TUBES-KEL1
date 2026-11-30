@@ -81,11 +81,20 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
 .public-header .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
 .public-header .nav-link.active { background: rgba(255, 255, 255, .14); color: #fff; font-weight: 600; }
 .hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; }
-.hero-band { position: relative; overflow: hidden; background: var(--tf-deep); color: var(--tf-cream); border-radius: 1.25rem; padding: clamp(1.5rem, 4vw, 2.5rem); }
+/* Hero: kartu hijau tua, foto sayur dipotong transparan dan sengaja melewati tepi bawah dan kanan kartu */
+.hero-band { position: relative; background: var(--tf-deep); color: var(--tf-cream); border-radius: 1.25rem; padding: clamp(1.5rem, 4vw, 2.75rem); min-height: 22rem; display: flex; align-items: center; }
+.hero-band .hero-copy { position: relative; z-index: 1; width: 52%; }
 .hero-band .eyebrow { color: var(--tf-lime); }
-.hero-band p { color: #D5E4D6 !important; max-width: 52ch; }
+.hero-band p { color: #D5E4D6 !important; max-width: 46ch; }
 .hero-band .chip { display: inline-block; background: rgba(255, 255, 255, .12); color: #fff; border-radius: .5rem; padding: .3rem .7rem; font-size: .85rem; font-weight: 600; }
-.hero-band .motif { position: absolute; right: -1.5rem; bottom: -2.5rem; opacity: .12; pointer-events: none; }
+.hero-veg { position: absolute; z-index: 2; right: -.75rem; bottom: -2.75rem; width: min(50%, 34rem); height: auto; pointer-events: none; user-select: none;
+    /* bayangan mengikuti bentuk daun, jadi sayur tampak punya tebal dan duduk di atas kartu */
+    filter: drop-shadow(0 12px 10px rgba(4, 24, 14, .38)) drop-shadow(0 3px 4px rgba(4, 24, 14, .25)); }
+@media (max-width: 767.98px) {
+    .hero-band { display: block; min-height: 0; padding-bottom: 0; }
+    .hero-band .hero-copy { width: 100%; }
+    .hero-veg { position: relative; right: auto; bottom: auto; display: block; width: min(92%, 22rem); margin: 1.25rem auto -2.5rem; }
+}
 .product-visual { height: 132px; display: flex; align-items: center; justify-content: center; position: relative; background: #CFE8B8; }
 .product-visual.alt { background: #BFE0C8; }
 .product-visual .badge { position: absolute; top: .75rem; left: .75rem; }
