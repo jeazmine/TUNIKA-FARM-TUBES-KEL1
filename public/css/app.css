@@ -166,6 +166,9 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
 .product-pick-state { font-size: .85rem; font-weight: 600; color: var(--tf-muted); }
 .product-pick.is-selected .product-pick-state { color: var(--tf-green-dark); }
 .address-preview { font-size: .85rem; font-weight: 600; color: var(--tf-green-dark); background: var(--tf-green-soft); border-radius: .6rem; padding: .6rem .8rem; overflow-wrap: anywhere; }
+.qty-group .btn { min-width: 3rem; font-size: 1.25rem; font-weight: 600; line-height: 1; }
+.qty-group .btn:disabled { opacity: .4; }
+.qty-group .form-control { text-align: center; }
 .qty-input { font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .code-box { font-size: 1.9rem; font-weight: 800; letter-spacing: .04em; background: var(--tf-green-soft); color: var(--tf-green); border-radius: .6rem; padding: .4rem 1rem; display: inline-block; }
