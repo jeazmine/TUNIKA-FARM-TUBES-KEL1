@@ -1,0 +1,1 @@
+<svg width="{{ $size ?? 18 }}" height="{{ $size ?? 18 }}" viewBox="0 0 24 24" fill="none" stroke="{{ $color ?? '#16201A' }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 13c0-3-2.5-5.5-7-5.5 0 4 2.5 5.5 7 5.5z"/></svg>

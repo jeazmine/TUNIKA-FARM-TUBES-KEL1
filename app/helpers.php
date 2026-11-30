@@ -1,0 +1,52 @@
+<?php
+
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+
+/*
+| Fungsi bantu format tampilan, dipakai di Blade dan PDF.
+| Didaftarkan di composer.json bagian "autoload.files".
+*/
+
+if (! function_exists('rupiah')) {
+    function rupiah(int|float|null $n): string
+    {
+        return 'Rp '.number_format((float) $n, 0, ',', '.');
+    }
+}
+
+if (! function_exists('fmt_kg')) {
+    function fmt_kg(int|float|null $n): string
+    {
+        $n = (float) $n;
+
+        return (fmod($n, 1) == 0 ? number_format($n, 0, ',', '.') : number_format($n, 1, ',', '.')).' kg';
+    }
+}
+
+if (! function_exists('tgl')) {
+    /** Contoh: Sen, 23 Nov 2026 */
+    function tgl(CarbonInterface|string|null $d, string $format = 'D, j M Y'): string
+    {
+        if (! $d) {
+            return '—';
+        }
+
+        return Carbon::parse($d)->locale('id')->translatedFormat($format);
+    }
+}
+
+if (! function_exists('status_badge')) {
+    /** Warna badge Bootstrap untuk tiap status pesanan. */
+    function status_badge(string $status): string
+    {
+        return match ($status) {
+            'baru' => 'text-bg-warning',
+            'dikonfirmasi' => 'text-bg-info',
+            'dikirim' => 'text-bg-primary',
+            'selesai' => 'text-bg-success',
+            'ditolak' => 'text-bg-danger',
+            default => 'text-bg-secondary',
+        };
+    }
+}

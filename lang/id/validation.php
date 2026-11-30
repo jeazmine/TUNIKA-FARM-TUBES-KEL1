@@ -1,0 +1,63 @@
+<?php
+
+/*
+| Pesan validasi Bahasa Indonesia untuk aturan yang dipakai aplikasi ini.
+*/
+return [
+    'accepted' => ':Attribute harus disetujui.',
+    'after_or_equal' => ':Attribute harus tanggal yang sama atau setelah :date.',
+    'array' => ':Attribute tidak valid.',
+    'before_or_equal' => ':Attribute tidak boleh setelah hari ini.',
+    'boolean' => ':Attribute harus dipilih.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'date' => ':Attribute harus berupa tanggal.',
+    'email' => ':Attribute harus berupa alamat email yang benar.',
+    'exists' => ':Attribute yang dipilih tidak ditemukan.',
+    'gt' => ['numeric' => ':Attribute harus lebih dari :value.'],
+    'in' => ':Attribute yang dipilih tidak valid.',
+    'integer' => ':Attribute harus berupa angka bulat.',
+    'max' => [
+        'numeric' => ':Attribute maksimal :max.',
+        'string' => ':Attribute maksimal :max karakter.',
+    ],
+    'min' => [
+        'numeric' => ':Attribute minimal :min.',
+        'string' => ':Attribute minimal :min karakter.',
+    ],
+    'numeric' => ':Attribute harus berupa angka.',
+    'password' => ['min' => ':Attribute minimal :min karakter.'],
+    'regex' => 'Format :attribute tidak valid.',
+    'required' => ':Attribute wajib diisi.',
+    'string' => ':Attribute harus berupa teks.',
+    'unique' => ':Attribute sudah digunakan.',
+
+    'attributes' => [
+        'name' => 'nama',
+        'type' => 'jenis pelanggan',
+        'whatsapp' => 'nomor WhatsApp',
+        'address' => 'alamat',
+        'delivery_date' => 'tanggal kirim',
+        'notes' => 'catatan',
+        'code' => 'kode pesanan',
+        'email' => 'email',
+        'password' => 'kata sandi',
+        'role' => 'peran',
+        'customer_id' => 'pelanggan',
+        'status' => 'status',
+        'product_id' => 'sayur',
+        'planted_at' => 'tanggal tanam',
+        'production_table_id' => 'meja',
+        'harvested_at' => 'tanggal panen',
+        'weight_kg' => 'bobot panen',
+        'spent_at' => 'tanggal',
+        'category' => 'kategori',
+        'description' => 'keterangan',
+        'amount' => 'jumlah',
+        'price_per_kg' => 'harga per kg',
+        'stock_kg' => 'stok',
+        'min_stock_kg' => 'stok minimum',
+        'is_active' => 'status tampil',
+        'dari' => 'tanggal awal',
+        'sampai' => 'tanggal akhir',
+    ],
+];
