@@ -25,8 +25,8 @@ class PaymentFlowTest extends TestCase
     private function placeOrder(): Order
     {
         $this->post('/pesan', [
-            'name' => 'Warung Uji', 'type' => 'Resto', 'whatsapp' => '081299990001',
-            'area_id' => \App\Models\Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'address' => 'Jl. Percobaan No. 1', 'delivery_date' => Order::deliveryDates()[0],
+            'name' => 'Warung Uji', 'whatsapp' => '081299990001',
+            'area_id' => \App\Models\Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Jl. Percobaan No. 1', 'delivery_date' => Order::deliveryDates()[0],
             'qty' => [Product::first()->id => 10],
         ])->assertRedirect();
 

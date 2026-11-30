@@ -54,7 +54,7 @@
             function showInfo() {
                 const a = areas.find(x => String(x.id) === district.value);
                 info.textContent = a ? 'Jarak sekitar ' + a.km + ' · minimal pesanan ' + a.min + ' kg' : '';
-                document.dispatchEvent(new CustomEvent('areachange', { detail: { min: a ? a.min : 0 } }));
+                document.dispatchEvent(new CustomEvent('areachange', { detail: { min: a ? a.min : 0, id: a ? String(a.id) : '', district: a ? a.district : '', city: a ? a.city : '' } }));
             }
 
             city.addEventListener('change', () => { fillDistricts(null); showInfo(); });

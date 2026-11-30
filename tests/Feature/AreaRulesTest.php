@@ -28,12 +28,12 @@ class AreaRulesTest extends TestCase
         Product::query()->update(['stock_kg' => 500]);
     }
 
-    private function order(?string $district, array $qty)
+    private function order(?string $district, array $qty, string $landmark = 'Jl. Percobaan No. 1')
     {
         return $this->post('/pesan', [
-            'name' => 'Warung Uji', 'type' => 'Resto', 'whatsapp' => '081299990001',
+            'name' => 'Warung Uji', 'whatsapp' => '081299990001',
             'area_id' => $district ? Area::where('district', $district)->value('id') : '',
-            'address' => 'Jl. Percobaan No. 1',
+            'landmark' => $landmark,
             'delivery_date' => Order::deliveryDates()[0],
             'qty' => $qty,
         ]);
@@ -152,16 +152,47 @@ class AreaRulesTest extends TestCase
         ])->assertSessionHasErrors(['area_id' => 'Pilih kota dan kecamatan pelanggan.']);
     }
 
-    public function test_harga_sama_untuk_semua_jenis_pelanggan(): void
+    public function test_harga_sama_untuk_semua_jenis_pelanggan_dan_jenis_lama_tidak_berubah(): void
     {
+        $areaId = Area::where('district', 'Kecamatan Dekat 2')->value('id');
         foreach (Customer::TYPES as $i => $type) {
+            $wa = '0812999900'.$i.'1';
+            Customer::create(['name' => "Pembeli $type", 'type' => $type, 'whatsapp' => $wa, 'address' => 'Jl. Lama No. 1']);
+
             $this->post('/pesan', [
-                'name' => "Pembeli $type", 'type' => $type, 'whatsapp' => '0812999900'.$i.'1',
-                'area_id' => Area::where('district', 'Kecamatan Dekat 2')->value('id'),
-                'address' => 'Jl. Percobaan No. 1', 'delivery_date' => Order::deliveryDates()[0],
+                'name' => "Pembeli $type", 'whatsapp' => $wa, 'area_id' => $areaId,
+                'landmark' => 'Dekat warung', 'delivery_date' => Order::deliveryDates()[0],
                 'qty' => [$this->selada->id => 10],
             ])->assertRedirect();
+
+            $this->assertSame($type, Customer::where('whatsapp', $wa)->value('type'));
         }
         $this->assertSame(4, Order::where('total', 250000)->whereHas('customer', fn ($q) => $q->where('name', 'like', 'Pembeli %'))->count());
+    }
+
+    public function test_form_pembeli_tidak_menanyakan_jenis_dan_alamat_dibentuk_dari_pilihan(): void
+    {
+        $this->order('Kecamatan Dekat 2', [$this->selada->id => 10], 'Pagar biru dekat masjid')->assertRedirect();
+
+        $customer = Customer::where('whatsapp', '081299990001')->first();
+        $this->assertSame('Lainnya', $customer->type);
+        $this->assertSame('Pagar biru dekat masjid, Kecamatan Dekat 2, Kota Contoh A', $customer->address);
+        $this->assertSame(Area::where('district', 'Kecamatan Dekat 2')->value('id'), $customer->area_id);
+    }
+
+    public function test_patokan_wajib_diisi(): void
+    {
+        $this->order('Kecamatan Dekat 2', [$this->selada->id => 10], '')
+            ->assertSessionHasErrors('landmark');
+    }
+
+    public function test_halaman_katalog_alur_klik_sayur_tanpa_tombol_plus_minus(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('product-pick-input', $html);
+        $this->assertStringContainsString('name="landmark"', $html);
+        $this->assertStringNotContainsString('data-step', $html);
+        $this->assertStringNotContainsString('name="type"', $html);
+        $this->assertStringNotContainsString('Gulir ke bawah', $html);
     }
 }
