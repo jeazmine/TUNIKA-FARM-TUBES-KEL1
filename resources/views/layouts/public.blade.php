@@ -20,21 +20,9 @@
 
             <div class="collapse hero-nav-collapse" id="publicMenu">
                 <nav class="hero-nav-links" aria-label="Menu pembeli">
-                    <a class="{{ request()->routeIs('catalog') ? 'active' : '' }}" href="{{ route('catalog') }}" @if(request()->routeIs('catalog')) aria-current="page" @endif>Beranda</a>
-                    <a href="{{ route('catalog') }}#pesan">Pesan Sayur</a>
+                    <a class="{{ request()->routeIs('catalog') ? 'active' : '' }}" href="{{ route('catalog') }}#pesan" @if(request()->routeIs('catalog')) aria-current="page" @endif>Pesan Sayur</a>
                     <a class="{{ request()->routeIs('track*') ? 'active' : '' }}" href="{{ route('track') }}" @if(request()->routeIs('track*')) aria-current="page" @endif>Cek Pesanan</a>
                 </nav>
-                <div class="hero-nav-actions">
-                    <a href="{{ route('track') }}">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-                        Cek Pesanan
-                    </a>
-                    <span class="hero-nav-sep" aria-hidden="true"></span>
-                    <a href="{{ route('catalog') }}#pesan">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>
-                        Pesanan
-                    </a>
-                </div>
             </div>
         </div>
     </header>
