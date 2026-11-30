@@ -7,9 +7,19 @@
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="icon" type="image/png" href="{{ asset('img/logo.png') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    {{-- Konten disembunyikan untuk animasi HANYA jika JS jalan. Jika animasi.js gagal dimuat, kelas dilepas lagi setelah 3 detik. --}}
+    <script>
+        (function () {
+            var d = document.documentElement;
+            try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+            d.classList.add('js-anim');
+            setTimeout(function () { if (!window.__animReady) d.classList.remove('js-anim'); }, 3000);
+        })();
+    </script>
+    <script src="{{ asset('js/animasi.js') }}" defer></script>
 </head>
-<body class="d-flex flex-column">
-    <header class="public-header">
+<body class="d-flex flex-column @yield('bodyClass')">
+    <header class="public-header" @if (request()->routeIs('catalog')) data-load style="--i:0" @endif>
         <div class="container hero-nav">
             <a class="brand" href="{{ route('catalog') }}"><img class="brand-logo" src="{{ asset('img/logo.png') }}" width="420" height="463" alt="Tunika Farm"></a>
             <span class="hero-nav-sep d-none d-lg-block" aria-hidden="true"></span>
