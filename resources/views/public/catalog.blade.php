@@ -2,8 +2,8 @@
 @section('title', 'Pesan Sayur')
 
 @section('content')
-<section class="hero hero-band mb-5">
-    <div class="hero-copy">
+<section class="hero hero-split mb-5">
+<div class="hero-copy">
         <div class="eyebrow mb-2">Sayur hidroponik segar</div>
         <h1 class="mb-2" style="max-width: 20ch">Pesan selada dan pakcoy langsung dari kebun Tunika Farm</h1>
         <p class="mb-3">Untuk resto, supplier, dan broker. Pilih jumlah, isi data, lalu bayar transfer langsung di website ini.</p>
@@ -12,7 +12,22 @@
             <span class="chip">Minimal {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh</span>
         </div>
     </div>
-    <img class="hero-veg" src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
+    <div class="hero-photo">
+        <img src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
+    </div>
+    <aside class="hero-prices" aria-label="Harga sayur">
+        <h2 class="h5 mb-3">Harga hari ini</h2>
+        @forelse ($products as $product)
+            <div class="price-row">
+                <div class="fw-bold">{{ $product->name }}</div>
+                <div class="price">{{ rupiah($product->price_per_kg) }}<span>/kg</span></div>
+                <div class="small text-muted">{{ $product->stock_kg > 0 ? 'Stok '.fmt_kg($product->stock_kg) : 'Stok habis' }}</div>
+            </div>
+        @empty
+            <p class="small text-muted mb-0">Belum ada sayur yang dijual.</p>
+        @endforelse
+        <a class="btn btn-primary mt-3" href="#katalog">Pilih jumlah pesanan</a>
+    </aside>
 </section>
 
 @if ($errors->any())
@@ -22,7 +37,7 @@
 <form method="POST" action="{{ route('catalog.order') }}" id="orderForm" novalidate>
     @csrf
     <div class="row g-4 align-items-start">
-        <section class="col-lg-7" aria-label="Katalog sayur">
+        <section class="col-lg-7" aria-label="Katalog sayur" id="katalog">
             @error('qty') <div class="alert alert-warning">{{ $message }}</div> @enderror
             <div class="row g-3">
                 @forelse ($products as $product)
