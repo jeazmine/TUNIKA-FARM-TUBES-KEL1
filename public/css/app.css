@@ -74,26 +74,37 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
 .brand { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.05rem; color: inherit; text-decoration: none; }
 
 /* ---------- halaman publik ---------- */
-.public-header { background: var(--tf-nav); }
+.public-header { background: var(--tf-bg); border-bottom: 1px solid var(--tf-line); }
 .brand-logo { display: block; height: 56px; width: auto; }
 .sidebar .brand-logo { height: auto; width: 128px; }
-.public-header .nav-link { font-weight: 500; color: #D3E3DC; border-radius: .5rem; padding: .5rem .9rem; }
-.public-header .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
-.public-header .nav-link.active { background: rgba(255, 255, 255, .14); color: #fff; font-weight: 600; }
+/* logo punya latar biru tua sendiri, jadi di navbar terang tampil sebagai lencana */
+.public-header .brand-logo { height: 52px; border-radius: .6rem; }
+.public-header .nav-link { font-weight: 500; color: var(--tf-ink); border-radius: 0; padding: .55rem .25rem; margin-left: 1.25rem; border-bottom: 2px solid transparent; }
+.public-header .nav-link:hover { color: var(--tf-green); }
+.public-header .nav-link.active { color: var(--tf-green-dark); font-weight: 600; border-bottom-color: var(--tf-green); }
 .hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; }
-/* Hero: kartu hijau tua, foto sayur dipotong transparan dan sengaja melewati tepi bawah dan kanan kartu */
-.hero-band { position: relative; background: var(--tf-deep); color: var(--tf-cream); border-radius: 1.25rem; padding: clamp(1.5rem, 4vw, 2.75rem); min-height: 22rem; display: flex; align-items: center; }
-.hero-band .hero-copy { position: relative; z-index: 1; width: 52%; }
-.hero-band .eyebrow { color: var(--tf-lime); }
-.hero-band p { color: #D5E4D6 !important; max-width: 46ch; }
-.hero-band .chip { display: inline-block; background: rgba(255, 255, 255, .12); color: #fff; border-radius: .5rem; padding: .3rem .7rem; font-size: .85rem; font-weight: 600; }
-.hero-veg { position: absolute; z-index: 2; right: -.75rem; bottom: -2.75rem; width: min(50%, 34rem); height: auto; pointer-events: none; user-select: none;
-    /* bayangan mengikuti bentuk daun, jadi sayur tampak punya tebal dan duduk di atas kartu */
-    filter: drop-shadow(0 12px 10px rgba(4, 24, 14, .38)) drop-shadow(0 3px 4px rgba(4, 24, 14, .25)); }
-@media (max-width: 767.98px) {
-    .hero-band { display: block; min-height: 0; padding-bottom: 0; }
-    .hero-band .hero-copy { width: 100%; }
-    .hero-veg { position: relative; right: auto; bottom: auto; display: block; width: min(92%, 22rem); margin: 1.25rem auto -2.5rem; }
+/* Hero tiga kolom: teks, panel foto tegak, harga. Sayur sengaja melewati tepi bawah panel. */
+.hero-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .6fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: stretch; padding-top: .5rem; }
+.hero-copy { align-self: center; }
+.hero-copy .eyebrow { color: var(--tf-green); }
+.hero-copy h1 { color: var(--tf-ink); }
+.hero-copy p { color: var(--tf-muted); max-width: 44ch; }
+.hero-copy .chip { display: inline-block; background: #fff; border: 1px solid var(--tf-line); color: var(--tf-ink); border-radius: .5rem; padding: .3rem .7rem; font-size: .85rem; font-weight: 600; }
+.hero-photo { position: relative; min-height: 27rem; border-radius: 1.25rem; background: var(--tf-green-soft); }
+.hero-photo img { position: absolute; left: 50%; bottom: -1.75rem; transform: translateX(-50%); width: 118%; max-width: none; height: auto; pointer-events: none; user-select: none;
+    /* bayangan mengikuti bentuk daun agar sayur terlihat punya ketebalan */
+    filter: drop-shadow(0 14px 12px rgba(22, 32, 26, .32)) drop-shadow(0 3px 4px rgba(22, 32, 26, .2)); }
+.hero-prices { align-self: end; padding-bottom: .5rem; }
+.price-row { padding: .8rem 0; border-bottom: 1px solid var(--tf-line); }
+.price-row:first-of-type { border-top: 1px solid var(--tf-line); }
+.price-row .price { font-size: 1.35rem; font-weight: 800; color: var(--tf-green-dark); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.price-row .price span { font-size: .85rem; font-weight: 600; color: var(--tf-muted); }
+@media (max-width: 991.98px) {
+    .hero-split { grid-template-columns: 1fr; }
+    /* gambar mengalir di dalam panel (bukan absolut) supaya tinggi panel mengikuti gambar */
+    .hero-photo { min-height: 0; display: flex; justify-content: center; align-items: flex-end; padding: 1.5rem 1rem 0; }
+    .hero-photo img { position: relative; left: auto; bottom: auto; transform: none; width: min(100%, 30rem); margin-bottom: -1.5rem; }
+    .hero-prices { align-self: auto; padding-top: 1.5rem; }
 }
 .product-visual { height: 132px; display: flex; align-items: center; justify-content: center; position: relative; background: #CFE8B8; }
 .product-visual.alt { background: #BFE0C8; }
