@@ -9,7 +9,7 @@
     <p class="mb-3">Untuk resto, supplier, dan broker. Pilih jumlah, isi data, lalu bayar transfer langsung di website ini.</p>
     <div class="d-flex flex-wrap gap-2">
         <span class="chip">Kirim Senin, Rabu, Jumat</span>
-        <span class="chip">Kelipatan 5 kg per jenis</span>
+        <span class="chip">Minimal {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh</span>
     </div>
 </section>
 
@@ -41,11 +41,11 @@
                                 </div>
                                 <label class="form-label mb-0 small text-muted" for="qty-{{ $product->id }}">Jumlah (kg)</label>
                                 <div class="input-group qty-group">
-                                    <button class="btn btn-outline-secondary" type="button" data-step="-5" data-target="qty-{{ $product->id }}" aria-label="Kurangi {{ $product->name }}" @disabled($product->stock_kg <= 0)>−</button>
+                                    <button class="btn btn-outline-secondary" type="button" data-step="-1" data-target="qty-{{ $product->id }}" aria-label="Kurangi {{ $product->name }}" @disabled($product->stock_kg <= 0)>−</button>
                                     <input type="number" class="form-control @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
-                                           name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, 0) }}" min="0" step="5"
-                                           max="{{ (int) $product->stock_kg }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" @disabled($product->stock_kg <= 0)>
-                                    <button class="btn btn-outline-secondary" type="button" data-step="5" data-target="qty-{{ $product->id }}" aria-label="Tambah {{ $product->name }}" @disabled($product->stock_kg <= 0)>+</button>
+                                           name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, 0) }}" min="0" step="0.1" inputmode="decimal"
+                                           max="{{ $product->stock_kg + 0 }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" @disabled($product->stock_kg <= 0)>
+                                    <button class="btn btn-outline-secondary" type="button" data-step="1" data-target="qty-{{ $product->id }}" aria-label="Tambah {{ $product->name }}" @disabled($product->stock_kg <= 0)>+</button>
                                 </div>
                                 @error('qty.'.$product->id) <div class="text-danger small">{{ $message }}</div> @enderror
                             </div>
@@ -83,8 +83,9 @@
                             @error('whatsapp') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                     </div>
+                    @include('partials.area-picker', ['areas' => $areas, 'selectedId' => old('area_id')])
                     <div>
-                        <label class="form-label" for="address">Alamat pengiriman</label>
+                        <label class="form-label" for="address">Alamat lengkap</label>
                         <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="2" placeholder="Jalan, nomor, patokan">{{ old('address') }}</textarea>
                         @error('address') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
@@ -108,6 +109,7 @@
                         <div class="eyebrow mb-1">Ringkasan</div>
                         <div id="summaryLines" class="small d-flex flex-column gap-1"><span class="text-muted">Belum ada sayur dipilih.</span></div>
                     </div>
+                    <div id="minWarning" class="alert alert-warning small mb-0 d-none" role="status"></div>
                     <div class="d-flex justify-content-between align-items-baseline border-top pt-3">
                         <span class="fw-semibold">Total</span>
                         <span class="fs-4 fw-bold num" id="summaryTotal">Rp 0</span>
@@ -127,25 +129,36 @@
     const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
     const inputs = document.querySelectorAll('#orderForm input[name^="qty"]');
 
+    let areaMin = 0;
+    document.addEventListener('areachange', e => { areaMin = e.detail.min; updateSummary(); });
+    const kg = n => (Math.round(n * 10) / 10).toLocaleString('id-ID') + ' kg';
+
     function updateSummary() {
-        let total = 0, lines = [];
+        let total = 0, totalKg = 0, lines = [];
         inputs.forEach(input => {
-            const qty = parseFloat(input.value) || 0;
+            const qty = parseFloat(String(input.value).replace(',', '.')) || 0;
             if (qty > 0) {
                 const sub = qty * input.dataset.price;
                 total += sub;
+                totalKg += qty;
                 lines.push(`<div class="d-flex justify-content-between"><span>${input.dataset.name} × ${qty} kg</span><span class="num">${rupiah(sub)}</span></div>`);
             }
         });
         document.getElementById('summaryLines').innerHTML = lines.join('') || '<span class="text-muted">Belum ada sayur dipilih.</span>';
         document.getElementById('summaryTotal').textContent = rupiah(total);
+
+        // Peringatan saja; validasi final tetap di server.
+        const warn = document.getElementById('minWarning');
+        const short = areaMin > 0 && totalKg > 0 && totalKg < areaMin;
+        warn.classList.toggle('d-none', !short);
+        if (short) warn.textContent = 'Total baru ' + kg(totalKg) + '. Minimal pesanan untuk areamu ' + areaMin + ' kg, kurang ' + kg(areaMin - totalKg) + '.';
     }
 
     document.querySelectorAll('[data-step]').forEach(btn => btn.addEventListener('click', () => {
         const input = document.getElementById(btn.dataset.target);
         const max = parseFloat(input.max) || 0;
-        let value = (parseFloat(input.value) || 0) + parseFloat(btn.dataset.step);
-        input.value = Math.max(0, Math.min(max - (max % 5), Math.round(value / 5) * 5));
+        const value = (parseFloat(String(input.value).replace(',', '.')) || 0) + parseFloat(btn.dataset.step);
+        input.value = Math.max(0, Math.min(max, Math.round(value * 10) / 10));
         updateSummary();
     }));
     inputs.forEach(input => input.addEventListener('input', updateSummary));
