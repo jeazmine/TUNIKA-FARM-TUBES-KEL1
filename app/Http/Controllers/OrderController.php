@@ -23,10 +23,11 @@ class OrderController extends Controller
         $sort = $request->query('urut', 'kirim');
         $q = trim((string) $request->query('q'));
 
-        $orders = Order::visible()->with('customer', 'items.product')
+        $orders = Order::with('customer', 'items.product')
             ->when($status === 'aktif', fn ($x) => $x->whereIn('status', Order::OPEN))
             ->when(array_key_exists($status, Order::STATUSES), fn ($x) => $x->where('status', $status))
             ->when($payment === 'lunas', fn ($x) => $x->where('payment_status', 'lunas'))
+            ->when($payment === 'belum', fn ($x) => $x->awaitingPayment())
             ->when($payment === 'cek', fn ($x) => $x->awaitingVerification())
             ->when($q !== '', fn ($x) => $x->where(function ($w) use ($q) {
                 $w->where('code', 'like', "%$q%")
@@ -88,7 +89,6 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        abort_if($order->payment_submitted_at === null, 404);
         $order->load('customer', 'items.product');
 
         return view('orders.show', compact('order'));
@@ -123,7 +123,7 @@ class OrderController extends Controller
         );
         $orders->rejectPayment($order, $data['reason']);
 
-        return redirect()->route('orders.index')->with('success', "Bukti bayar {$order->code} ditolak. Pesanan disembunyikan sampai pembeli mengirim ulang.");
+        return redirect()->route('orders.index')->with('success', "Bukti bayar {$order->code} ditolak. Pesanan kembali ke Menunggu pembayaran sampai pembeli mengirim ulang.");
     }
 
     /** Bukti disimpan di storage privat, hanya bisa dibuka setelah login. */

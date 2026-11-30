@@ -60,13 +60,15 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::get('/panen', [HarvestController::class, 'index'])->name('harvests.index');
     Route::post('/panen', [HarvestController::class, 'store'])->name('harvests.store');
 
+    // Staf hanya boleh melihat dan menambah pengeluaran; ubah dan hapus ada di grup pemilik di bawah.
     Route::resource('pengeluaran', ExpenseController::class)
-        ->except(['create', 'show'])
+        ->only(['index', 'store'])
         ->parameters(['pengeluaran' => 'expense'])
         ->names('expenses');
 
+    // Staf boleh lihat, tambah, dan ubah pelanggan; hapus khusus pemilik.
     Route::resource('pelanggan', CustomerController::class)
-        ->except(['show'])
+        ->except(['show', 'destroy'])
         ->parameters(['pelanggan' => 'customer'])
         ->names('customers');
 
@@ -77,6 +79,13 @@ Route::middleware('auth')->prefix('admin')->group(function () {
         Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/laporan/csv', [ReportController::class, 'csv'])->name('reports.csv');
         Route::get('/laporan/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+
+        Route::resource('pengeluaran', ExpenseController::class)
+            ->only(['edit', 'update', 'destroy'])
+            ->parameters(['pengeluaran' => 'expense'])
+            ->names('expenses');
+
+        Route::delete('/pelanggan/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
 
         Route::resource('produk', ProductController::class)
             ->except(['show'])

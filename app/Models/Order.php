@@ -54,16 +54,16 @@ class Order extends Model
         return $q->whereIn('status', self::SOLD);
     }
 
-    /** Pesanan yang sudah dibayar pembeli (atau dicatat staf). Pesanan belum bayar tidak tampil di panel. */
-    public function scopeVisible(Builder $q): Builder
+    /** Belum ada bukti bayar (pembeli belum membayar, atau membayar langsung dan belum dicatat). */
+    public function scopeAwaitingPayment(Builder $q): Builder
     {
-        return $q->whereNotNull('payment_submitted_at');
+        return $q->where('payment_status', 'belum')->whereNull('payment_submitted_at')->whereNotIn('status', ['ditolak', 'dibatalkan']);
     }
 
     /** Bukti bayar sudah masuk, menunggu dicek staf. */
     public function scopeAwaitingVerification(Builder $q): Builder
     {
-        return $q->visible()->where('payment_status', 'belum')->whereNotIn('status', ['ditolak', 'dibatalkan']);
+        return $q->where('payment_status', 'belum')->whereNotNull('payment_submitted_at')->whereNotIn('status', ['ditolak', 'dibatalkan']);
     }
 
     /** Pemasukan: lunas dan pesanannya tidak batal. */

@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $newOrders = \App\Models\Order::visible()->where('status', 'baru')->count();
+    $newOrders = \App\Models\Order::where('status', 'baru')->count();
     $menu = [
         ['dashboard', 'Dashboard', 'dashboard'],
         ['orders.index', 'Pesanan', 'orders.*'],

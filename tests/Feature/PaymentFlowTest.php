@@ -33,16 +33,38 @@ class PaymentFlowTest extends TestCase
         return Order::latest('id')->first();
     }
 
-    public function test_pesanan_belum_dibayar_tidak_tampil_di_panel_staf(): void
+    public function test_pesanan_belum_dibayar_tampil_di_panel_dan_bisa_ditolak(): void
     {
         $order = $this->placeOrder();
 
         $this->get(route('pay.show', $order->code))->assertOk()->assertSee('Selesaikan pembayaran')->assertSee('1234567890');
 
+        foreach (['staf', 'pemilik'] as $role) {
+            $user = User::where('role', $role)->first();
+            $this->actingAs($user)->get(route('orders.index', ['status' => 'semua', 'bayar' => 'belum', 'q' => $order->code]))
+                ->assertOk()->assertSee('Menunggu pembayaran')->assertSee('Tandai lunas');
+            $this->actingAs($user)->get(route('orders.show', $order))->assertOk()->assertSee('Belum dibayar');
+        }
+
         $staf = User::where('role', 'staf')->first();
-        $this->actingAs($staf)->get(route('orders.index', ['status' => 'semua', 'q' => $order->code]))->assertSee('Tidak ada pesanan yang cocok');
-        $this->actingAs($staf)->get(route('orders.show', $order))->assertNotFound();
         $this->actingAs($staf)->get(route('dashboard'))->assertOk();
+        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'ditolak'])->assertRedirect();
+        $this->assertSame('ditolak', $order->fresh()->status);
+    }
+
+    public function test_pesanan_wa_dibayar_langsung_tetap_muncul_dan_bisa_ditandai_lunas(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+        $customer = \App\Models\Customer::first();
+        $this->actingAs($staf)->post('/admin/pesanan', [
+            'customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0],
+            'qty' => [Product::first()->id => 30],
+        ])->assertRedirect();
+        $order = Order::latest('id')->first();
+
+        $this->actingAs($staf)->get(route('orders.show', $order))->assertOk();
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order))->assertRedirect();
+        $this->assertSame('lunas', $order->fresh()->payment_status);
     }
 
     public function test_bukti_bayar_memunculkan_pesanan_dan_staf_bisa_membenarkan(): void
@@ -65,7 +87,7 @@ class PaymentFlowTest extends TestCase
         $this->assertSame('lunas', $order->fresh()->payment_status);
     }
 
-    public function test_bukti_ditolak_menyembunyikan_pesanan_lagi(): void
+    public function test_bukti_ditolak_mengembalikan_ke_menunggu_pembayaran(): void
     {
         Storage::fake('local');
         $order = $this->placeOrder();

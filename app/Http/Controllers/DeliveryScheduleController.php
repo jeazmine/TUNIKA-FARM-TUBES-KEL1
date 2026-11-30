@@ -9,7 +9,7 @@ class DeliveryScheduleController extends Controller
 {
     public function index()
     {
-        $groups = Order::visible()->with('customer', 'items.product')
+        $groups = Order::with('customer', 'items.product')
             ->whereIn('status', Order::OPEN)
             ->orderBy('delivery_date')->orderBy('id')
             ->get()
