@@ -27,8 +27,9 @@
                 @error('whatsapp') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
         </div>
+        @include('partials.area-picker', ['areas' => $areas, 'selectedId' => old('area_id', $customer->area_id)])
         <div>
-            <label class="form-label" for="address">Alamat</label>
+            <label class="form-label" for="address">Alamat lengkap</label>
             <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="2">{{ old('address', $customer->address) }}</textarea>
             @error('address') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>

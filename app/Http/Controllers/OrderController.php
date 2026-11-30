@@ -45,7 +45,7 @@ class OrderController extends Controller
     public function create()
     {
         return view('orders.create', [
-            'customers' => Customer::orderBy('name')->get(),
+            'customers' => Customer::with('area')->orderBy('name')->get(),
             'products' => Product::where('is_active', true)->orderBy('name')->get(),
             'deliveryDates' => Order::deliveryDates(),
         ]);
@@ -60,10 +60,18 @@ class OrderController extends Controller
             'qty' => ['array'],
         ], ['delivery_date.in' => 'Pilih salah satu hari kirim (Senin, Rabu, atau Jumat).']);
 
+        // Minimal pesanan ditentukan area pelanggan, jadi area wajib terisi.
+        $customer = Customer::with('area')->find($request->input('customer_id'));
+        if ($customer && ! $customer->area) {
+            throw ValidationException::withMessages([
+                'customer_id' => "Kota/kecamatan {$customer->name} belum diisi. Lengkapi dulu di menu Pelanggan.",
+            ]);
+        }
+
         $items = [];
         $itemErrors = [];
         try {
-            $items = $orders->buildItems($request->input('qty', []));
+            $items = $orders->buildItems($request->input('qty', []), $customer?->area);
         } catch (ValidationException $e) {
             $itemErrors = $e->errors();
         }

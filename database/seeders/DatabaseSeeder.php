@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\ActivityLog;
+use App\Models\Area;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\Harvest;
@@ -33,13 +34,17 @@ class DatabaseSeeder extends Seeder
         $selada = Product::create(['name' => 'Selada Keriting Hijau', 'price_per_kg' => 25000, 'stock_kg' => 150, 'min_stock_kg' => 30]);
         $pakcoy = Product::create(['name' => 'Pakcoy', 'price_per_kg' => 22000, 'stock_kg' => 60, 'min_stock_kg' => 30]);
 
+        // Area contoh dulu, supaya setiap pelanggan contoh punya area.
+        $this->call(AreaSeeder::class);
+        $areas = Area::orderBy('id')->get();
+
         $customers = collect([
             ['Resto Sari Rasa', 'Resto', '081234567801', 'Jl. Merdeka No. 12'],
             ['CV Hijau Segar', 'Supplier', '081234567802', 'Pasar Induk Blok C-4'],
             ['Pak Dedi', 'Broker', '081234567803', 'Jl. Kenanga No. 7'],
             ['Kedai Daun', 'Resto', '081234567804', 'Jl. Sudirman No. 45'],
             ['Toko Sayur Bu Ani', 'Supplier', '081234567805', 'Jl. Melati No. 3'],
-        ])->map(fn ($c) => Customer::create(['name' => $c[0], 'type' => $c[1], 'whatsapp' => $c[2], 'address' => $c[3]]));
+        ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'type' => $c[1], 'whatsapp' => $c[2], 'address' => $c[3], 'area_id' => $areas[$i % $areas->count()]->id]));
 
         // 14 meja produksi: 7 siap panen, 3 tanam, 2 semai, 2 kosong
         $layout = [

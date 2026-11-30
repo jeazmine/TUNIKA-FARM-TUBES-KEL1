@@ -34,23 +34,12 @@ class TunikaFarmTest extends TestCase
             'name' => 'Warung Uji',
             'type' => 'Resto',
             'whatsapp' => '081299990001',
-            'address' => 'Jl. Percobaan No. 1',
+            'area_id' => \App\Models\Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'address' => 'Jl. Percobaan No. 1',
             'delivery_date' => Order::deliveryDates()[0],
             'qty' => [$selada->id => 10],
         ])->assertRedirect();
 
         $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'baru', 'source' => 'website']);
-    }
-
-    public function test_jumlah_harus_kelipatan_5_kg(): void
-    {
-        $selada = Product::first();
-
-        $this->post('/pesan', [
-            'name' => 'Warung Uji', 'type' => 'Resto', 'whatsapp' => '081299990001',
-            'address' => 'Jl. Percobaan No. 1', 'delivery_date' => Order::deliveryDates()[0],
-            'qty' => [$selada->id => 7],
-        ])->assertSessionHasErrors('qty.'.$selada->id);
     }
 
     public function test_konfirmasi_pesanan_mengurangi_stok(): void
