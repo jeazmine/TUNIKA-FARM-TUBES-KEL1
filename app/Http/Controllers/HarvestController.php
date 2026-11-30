@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Harvest;
+use App\Models\Product;
+use App\Models\ProductionTable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/** Input panen: stok bertambah sesuai bobot asli, meja kembali kosong. */
+class HarvestController extends Controller
+{
+    public function index(Request $request)
+    {
+        $start = today()->startOfMonth();
+
+        return view('harvests.index', [
+            'readyTables' => ProductionTable::with('product')->where('status', 'siap_panen')->orderBy('number')->get(),
+            'selected' => $request->query('meja'),
+            'harvests' => Harvest::with('product', 'productionTable', 'user')->latest('harvested_at')->latest('id')->paginate(15),
+            'monthTotals' => Product::orderBy('name')->get()->map(fn ($p) => [
+                'name' => $p->name,
+                'kg' => Harvest::where('product_id', $p->id)->where('harvested_at', '>=', $start)->sum('weight_kg'),
+            ]),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'production_table_id' => ['required', Rule::exists('production_tables', 'id')->where('status', 'siap_panen')],
+            'harvested_at' => ['required', 'date', 'before_or_equal:today'],
+            'weight_kg' => ['required', 'numeric', 'gt:0', 'max:100'],
+        ], [
+            'production_table_id.exists' => 'Pilih meja yang statusnya siap panen.',
+            'weight_kg.max' => 'Bobot satu meja biasanya di bawah 100 kg. Periksa lagi.',
+        ]);
+
+        $table = ProductionTable::with('product')->find($data['production_table_id']);
+
+        DB::transaction(function () use ($data, $table) {
+            Harvest::create($data + ['product_id' => $table->product_id, 'user_id' => auth()->id()]);
+            Product::whereKey($table->product_id)->increment('stock_kg', $data['weight_kg']);
+            ActivityLog::record("Panen {$table->label()} · {$table->product->name} ".fmt_kg($data['weight_kg']));
+            $table->update(['status' => 'kosong', 'product_id' => null, 'planted_at' => null]);
+        });
+
+        return redirect()->route('harvests.index')
+            ->with('success', "Stok {$table->product->name} bertambah ".fmt_kg($data['weight_kg']).'.');
+    }
+}

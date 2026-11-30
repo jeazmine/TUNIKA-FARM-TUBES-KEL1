@@ -1,0 +1,166 @@
+/* =========================================================
+   Tunika Farm — gaya tambahan di atas Bootstrap 5
+   Semua file (Bootstrap, font, CSS) ada di folder public,
+   jadi aplikasi tetap tampil rapi tanpa internet saat demo.
+   ========================================================= */
+
+
+@font-face { font-family: 'Poppins'; font-weight: 400; font-display: swap; src: url('../fonts/poppins-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url('../fonts/poppins-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../fonts/poppins-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url('../fonts/poppins-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 800; font-display: swap; src: url('../fonts/poppins-latin-800-normal.woff2') format('woff2'); }
+
+:root {
+    --tf-green: #2E7A4D;
+    --tf-green-dark: #25633E;
+    --tf-green-soft: #E1F0E2;
+    --tf-lime: #8BC34A;
+    --tf-ink: #16201A;
+    --tf-muted: #46564B;
+    --tf-bg: #F6F3EC;      /* putih tulang: latar hangat, kartu putih dipisah garis tipis dan bayangan halus */
+    --tf-line: #E6E1D4;
+    --tf-deep: #17452C;    /* hijau hutan: kartu fokus dan hero */
+    --tf-sun: #F2B138;     /* aksen tunggal: status pembayaran */
+    --tf-sun-soft: #FBEBC6;
+    --tf-cream: #F7F3E6;
+    --tf-nav: #052B38;     /* sama dengan warna latar logo Tunika Farm */
+    --tf-grow: #B9D9A0;
+    --tf-seed: #F1E2B3;
+
+    --bs-body-font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --bs-body-bg: var(--tf-bg);
+    --bs-body-color: var(--tf-ink);
+    --bs-secondary-color: var(--tf-muted);
+    --bs-border-color: var(--tf-line);
+    --bs-primary: var(--tf-green);
+    --bs-primary-rgb: 46, 122, 77;
+    --bs-link-color: var(--tf-green);
+    --bs-link-color-rgb: 46, 122, 77;
+    --bs-link-hover-color: var(--tf-green-dark);
+    --bs-border-radius: .65rem;
+}
+
+body { min-height: 100vh; line-height: 1.6; }
+h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.num, td, .kpi-value { font-variant-numeric: tabular-nums; }
+.text-muted { color: var(--tf-muted) !important; }
+.eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tf-muted); }
+
+.btn-primary { --bs-btn-bg: var(--tf-green); --bs-btn-border-color: var(--tf-green); --bs-btn-hover-bg: var(--tf-green-dark); --bs-btn-hover-border-color: var(--tf-green-dark); --bs-btn-active-bg: var(--tf-green-dark); --bs-btn-disabled-bg: var(--tf-green); --bs-btn-disabled-border-color: var(--tf-green); font-weight: 700; }
+.btn-outline-primary { --bs-btn-color: var(--tf-green); --bs-btn-border-color: var(--tf-green); --bs-btn-hover-bg: var(--tf-green); --bs-btn-hover-border-color: var(--tf-green); --bs-btn-active-bg: var(--tf-green-dark); }
+.btn { min-height: 2.6rem; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; font-weight: 600; }
+.btn-sm { min-height: 2.1rem; }
+.form-control, .form-select { min-height: 2.75rem; }
+.form-control:focus, .form-select:focus { border-color: var(--tf-green); box-shadow: 0 0 0 .2rem rgba(46, 122, 77, .2); }
+.form-label { font-weight: 600; font-size: .9rem; }
+
+.card { --bs-card-border-width: 1px; --bs-card-border-color: var(--tf-line); --bs-card-border-radius: 1rem; --bs-card-inner-border-radius: 1rem; background: #fff; box-shadow: 0 1px 2px rgba(22, 32, 26, .04), 0 10px 24px -16px rgba(22, 32, 26, .16); }
+.alert { border: 0; border-radius: .85rem; }
+.card-title { font-size: 1.05rem; font-weight: 700; }
+.kpi { background: #fff; border: 1px solid var(--tf-line); border-radius: 1rem; padding: 1.1rem 1.25rem; height: 100%; box-shadow: 0 1px 2px rgba(22, 32, 26, .04), 0 10px 24px -16px rgba(22, 32, 26, .16); }
+/* Satu kartu fokus per baris: warna pekat menarik mata ke angka terpenting */
+.kpi.feature { background: var(--tf-deep); border-color: var(--tf-deep); color: #fff; }
+.kpi.feature .kpi-label, .kpi.feature .text-muted { color: #CFE6D2 !important; }
+.kpi.feature .kpi-value { color: #fff !important; }
+.kpi.attention { background: var(--tf-sun-soft); border-color: #F0DBA3; }
+.kpi-label { font-size: .85rem; font-weight: 600; color: var(--tf-muted); }
+.kpi-value { font-size: 1.5rem; font-weight: 800; line-height: 1.25; }
+
+.table { --bs-table-bg: transparent; }
+.table > thead th { background: #FAF8F3;  font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tf-muted); font-weight: 700; white-space: nowrap; }
+.table td { vertical-align: middle; }
+
+.brand { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.05rem; color: inherit; text-decoration: none; }
+
+/* ---------- halaman publik ---------- */
+.public-header { background: var(--tf-nav); }
+.brand-logo { display: block; height: 56px; width: auto; }
+.sidebar .brand-logo { height: auto; width: 128px; }
+.public-header .nav-link { font-weight: 500; color: #D3E3DC; border-radius: .5rem; padding: .5rem .9rem; }
+.public-header .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.public-header .nav-link.active { background: rgba(255, 255, 255, .14); color: #fff; font-weight: 600; }
+.hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; }
+.hero-band { position: relative; overflow: hidden; background: var(--tf-deep); color: var(--tf-cream); border-radius: 1.25rem; padding: clamp(1.5rem, 4vw, 2.5rem); }
+.hero-band .eyebrow { color: var(--tf-lime); }
+.hero-band p { color: #D5E4D6 !important; max-width: 52ch; }
+.hero-band .chip { display: inline-block; background: rgba(255, 255, 255, .12); color: #fff; border-radius: .5rem; padding: .3rem .7rem; font-size: .85rem; font-weight: 600; }
+.hero-band .motif { position: absolute; right: -1.5rem; bottom: -2.5rem; opacity: .12; pointer-events: none; }
+.product-visual { height: 132px; display: flex; align-items: center; justify-content: center; position: relative; background: #CFE8B8; }
+.product-visual.alt { background: #BFE0C8; }
+.product-visual .badge { position: absolute; top: .75rem; left: .75rem; }
+.qty-group { max-width: 180px; }
+.qty-group .form-control { text-align: center; font-weight: 700; }
+.order-summary { position: sticky; top: 1rem; }
+.code-box { font-size: 1.9rem; font-weight: 800; letter-spacing: .04em; background: var(--tf-green-soft); color: var(--tf-green); border-radius: .6rem; padding: .4rem 1rem; display: inline-block; }
+.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.timeline .step { font-size: .85rem; font-weight: 600; color: var(--tf-muted); }
+.timeline .step::before { content: ""; display: block; height: 6px; border-radius: 3px; background: var(--tf-line); margin-bottom: .4rem; }
+.timeline .step.done { color: var(--tf-ink); }
+.timeline .step.done::before { background: var(--tf-green); }
+.public-footer { background: transparent; border-top: 1px solid var(--tf-line); }
+
+/* ---------- pembayaran ---------- */
+.pay-total { background: var(--tf-deep); color: #fff; border-radius: 1rem; padding: 1.4rem 1.5rem; }
+.pay-total .label { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tf-lime); }
+.pay-total .amount { font-size: clamp(1.9rem, 6vw, 2.6rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pay-total .code { color: #CFE6D2; font-size: .9rem; }
+.copy-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: var(--tf-cream); border-radius: .8rem; padding: .8rem 1rem; }
+.copy-row .value { font-size: 1.2rem; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.copy-row .small { color: var(--tf-muted); }
+.dropzone { display: block; border: 2px dashed #CFC8B6; border-radius: .9rem; padding: 1.4rem 1rem; text-align: center; background: #FBFAF6; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.dropzone:hover, .dropzone:focus-within { background: var(--tf-green-soft); border-color: var(--tf-green); }
+.dropzone.invalid { border-color: #B42318; }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dropzone .picked { font-weight: 700; overflow-wrap: anywhere; }
+.pay-steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.pay-steps li { counter-increment: s; display: flex; gap: .7rem; align-items: baseline; }
+.pay-steps li::before { content: counter(s); flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--tf-green-soft); color: var(--tf-green-dark); font-weight: 800; font-size: .85rem; display: inline-flex; align-items: center; justify-content: center; }
+.badge-sun { background: var(--tf-sun); color: var(--tf-ink); }
+.public-footer a { color: var(--tf-muted); }
+
+/* ---------- halaman internal (pemilik & staf) ---------- */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar { width: 250px; flex: none; background: var(--tf-nav); color: #E9EEE9; padding: 1.25rem .85rem; display: flex; flex-direction: column; gap: 1.25rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sidebar .brand { color: #fff; padding: 0 .5rem; }
+.sidebar .nav-link { color: #BCD0C8; border-radius: .5rem; padding: .6rem .75rem; display: flex; justify-content: space-between; align-items: center; font-size: .93rem; }
+.sidebar .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.sidebar .nav-link.active { background: var(--tf-green); color: #fff; font-weight: 700; }
+.sidebar .nav-section { margin: .75rem .75rem .25rem; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tf-lime); }
+.sidebar .user-box { margin-top: auto; border-top: 1px solid #1B4452; padding: .9rem .5rem 0; }
+.sidebar .btn-link { color: #BCD0C8; padding: .25rem 0; min-height: 0; text-decoration: none; }
+.sidebar .btn-link:hover { color: #fff; }
+.badge-lime { background: var(--tf-lime); color: var(--tf-ink); }
+.main-content { flex: 1; min-width: 0; padding: 2rem 2.5rem 3.5rem; max-width: 1400px; }
+.mobile-bar { display: none; }
+
+@media (max-width: 991.98px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { display: none; }
+    .mobile-bar { display: flex; background: var(--tf-nav); color: #fff; padding: .75rem 1rem; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1020; }
+    .mobile-bar .brand-logo { height: 44px; }
+    .offcanvas.sidebar-mobile { background: var(--tf-nav); color: #E9EEE9; width: 270px; }
+    .offcanvas.sidebar-mobile .sidebar { display: flex; position: static; height: auto; width: auto; padding: 0; }
+    .main-content { padding: 1.25rem 1rem 2.5rem; }
+}
+
+/* ---------- grafik batang sederhana (tanpa library) ---------- */
+.bar-chart { display: flex; align-items: flex-end; gap: .5rem; height: 200px; border-bottom: 1px solid var(--tf-line); }
+.bar-chart .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; height: 100%; min-width: 0; }
+.bar-chart .bar span { font-size: .7rem; color: var(--tf-muted); white-space: nowrap; }
+.bar-chart .bar div { width: 100%; max-width: 42px; border-radius: 6px 6px 0 0; background: var(--tf-grow); }
+.bar-chart .bar.current div { background: var(--tf-green); }
+.bar-labels { display: flex; gap: .5rem; }
+.bar-labels span { flex: 1; text-align: center; font-size: .7rem; color: var(--tf-muted); min-width: 0; }
+.progress { --bs-progress-bar-bg: var(--tf-green); height: .6rem; }
+
+/* ---------- meja produksi ---------- */
+.table-card { border-radius: .75rem; padding: 1rem; min-height: 150px; display: flex; flex-direction: column; gap: .3rem; height: 100%; }
+.table-card.siap_panen { background: var(--tf-green); color: #fff; }
+.table-card.tanam { background: var(--tf-grow); }
+.table-card.semai { background: var(--tf-seed); }
+.table-card.kosong { background: #fff; border: 1px dashed #CFC8B6; color: var(--tf-muted); }
+.table-card .actions { margin-top: auto; display: flex; gap: .4rem; flex-wrap: wrap; }
+.table-card .btn { background: rgba(255, 255, 255, .9); border: 0; color: var(--tf-ink); }
+.table-card.kosong .btn { background: #F1EDE2; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -1px; margin-right: .3rem; }

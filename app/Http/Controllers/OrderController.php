@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Product;
+use App\Services\OrderService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
+
+class OrderController extends Controller
+{
+    /** Daftar pesanan dengan pencarian, filter, dan urutan. */
+    public function index(Request $request)
+    {
+        $status = $request->query('status', 'aktif');
+        $payment = $request->query('bayar', 'semua');
+        $sort = $request->query('urut', 'kirim');
+        $q = trim((string) $request->query('q'));
+
+        $orders = Order::visible()->with('customer', 'items.product')
+            ->when($status === 'aktif', fn ($x) => $x->whereIn('status', Order::OPEN))
+            ->when(array_key_exists($status, Order::STATUSES), fn ($x) => $x->where('status', $status))
+            ->when($payment === 'lunas', fn ($x) => $x->where('payment_status', 'lunas'))
+            ->when($payment === 'cek', fn ($x) => $x->awaitingVerification())
+            ->when($q !== '', fn ($x) => $x->where(function ($w) use ($q) {
+                $w->where('code', 'like', "%$q%")
+                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%$q%"));
+            }))
+            ->when($sort === 'kirim', fn ($x) => $x->orderBy('delivery_date')->orderBy('id'))
+            ->when($sort === 'kirim_desc', fn ($x) => $x->orderByDesc('delivery_date')->orderByDesc('id'))
+            ->when($sort === 'terbaru', fn ($x) => $x->latest())
+            ->when($sort === 'total', fn ($x) => $x->orderByDesc('total'))
+            ->paginate(15)->withQueryString();
+
+        return view('orders.index', compact('orders', 'status', 'payment', 'sort', 'q'));
+    }
+
+    /** Form untuk staf mencatat pesanan yang masuk lewat WhatsApp. */
+    public function create()
+    {
+        return view('orders.create', [
+            'customers' => Customer::orderBy('name')->get(),
+            'products' => Product::where('is_active', true)->orderBy('name')->get(),
+            'deliveryDates' => Order::deliveryDates(),
+        ]);
+    }
+
+    public function store(Request $request, OrderService $orders)
+    {
+        $validator = Validator::make($request->all(), [
+            'customer_id' => ['required', 'exists:customers,id'],
+            'delivery_date' => ['required', Rule::in(Order::deliveryDates())],
+            'notes' => ['nullable', 'string', 'max:200'],
+            'qty' => ['array'],
+        ], ['delivery_date.in' => 'Pilih salah satu hari kirim (Senin, Rabu, atau Jumat).']);
+
+        $items = [];
+        $itemErrors = [];
+        try {
+            $items = $orders->buildItems($request->input('qty', []));
+        } catch (ValidationException $e) {
+            $itemErrors = $e->errors();
+        }
+        $validator->after(function ($v) use ($itemErrors) {
+            foreach ($itemErrors as $key => $messages) {
+                $v->errors()->add($key, $messages[0]);
+            }
+        });
+        $data = $validator->validate();
+        $order = $orders->create(Customer::find($data['customer_id']), $items, $data['delivery_date'], 'whatsapp', $data['notes'] ?? null);
+
+        return redirect()->route('orders.show', $order)->with('success', "Pesanan {$order->code} tersimpan.");
+    }
+
+    public function show(Order $order)
+    {
+        abort_if($order->payment_submitted_at === null, 404);
+        $order->load('customer', 'items.product');
+
+        return view('orders.show', compact('order'));
+    }
+
+    public function updateStatus(Request $request, Order $order, OrderService $orders)
+    {
+        $request->validate(['status' => ['required', Rule::in(array_keys(Order::STATUSES))]]);
+        $orders->changeStatus($order, $request->status);
+
+        $msg = match ($request->status) {
+            'dikonfirmasi' => "{$order->code} dikonfirmasi, stok sudah dikurangi.",
+            'dibatalkan' => "{$order->code} dibatalkan, stok dikembalikan.",
+            default => "{$order->code} sekarang berstatus {$order->fresh()->statusLabel()}.",
+        };
+
+        return back()->with('success', $msg);
+    }
+
+    public function verifyPayment(Order $order, OrderService $orders)
+    {
+        $orders->verifyPayment($order);
+
+        return back()->with('success', "Pembayaran {$order->code} dibenarkan dan tercatat sebagai pemasukan.");
+    }
+
+    public function rejectPayment(Request $request, Order $order, OrderService $orders)
+    {
+        $data = $request->validate(
+            ['reason' => ['required', 'string', 'min:5', 'max:200']],
+            ['reason.required' => 'Tulis alasan penolakan supaya pembeli tahu apa yang perlu diperbaiki.', 'reason.min' => 'Alasan terlalu singkat.']
+        );
+        $orders->rejectPayment($order, $data['reason']);
+
+        return redirect()->route('orders.index')->with('success', "Bukti bayar {$order->code} ditolak. Pesanan disembunyikan sampai pembeli mengirim ulang.");
+    }
+
+    /** Bukti disimpan di storage privat, hanya bisa dibuka setelah login. */
+    public function proof(Order $order)
+    {
+        abort_unless($order->payment_proof && Storage::exists($order->payment_proof), 404);
+
+        return Storage::response($order->payment_proof);
+    }
+}

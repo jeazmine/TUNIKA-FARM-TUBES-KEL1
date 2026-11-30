@@ -1,0 +1,159 @@
+@extends('layouts.public')
+@section('title', 'Pesan Sayur')
+
+@section('content')
+<section class="hero hero-band mb-4">
+    <div class="motif">@include('partials.leaf', ['size' => 260, 'color' => '#FFFFFF'])</div>
+    <div class="eyebrow mb-2">Sayur hidroponik segar</div>
+    <h1 class="mb-2" style="max-width: 20ch">Pesan selada dan pakcoy langsung dari kebun Tunika Farm</h1>
+    <p class="mb-3">Untuk resto, supplier, dan broker. Pilih jumlah, isi data, lalu bayar transfer langsung di website ini.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <span class="chip">Kirim Senin, Rabu, Jumat</span>
+        <span class="chip">Kelipatan 5 kg per jenis</span>
+    </div>
+</section>
+
+@if ($errors->any())
+    <div class="alert alert-danger">Pesanan belum terkirim. Periksa isian yang ditandai merah.</div>
+@endif
+
+<form method="POST" action="{{ route('catalog.order') }}" id="orderForm" novalidate>
+    @csrf
+    <div class="row g-4 align-items-start">
+        <section class="col-lg-7" aria-label="Katalog sayur">
+            @error('qty') <div class="alert alert-warning">{{ $message }}</div> @enderror
+            <div class="row g-3">
+                @forelse ($products as $product)
+                    <div class="col-md-6">
+                        <div class="card h-100 overflow-hidden">
+                            <div class="product-visual {{ $loop->even ? 'alt' : '' }}">
+                                @include('partials.leaf', ['size' => 56, 'color' => '#1F5A37'])
+                                @if ($product->stock_kg > 0)
+                                    <span class="badge text-bg-light text-success">Stok {{ fmt_kg($product->stock_kg) }}</span>
+                                @else
+                                    <span class="badge text-bg-danger">Stok habis</span>
+                                @endif
+                            </div>
+                            <div class="card-body d-flex flex-column gap-2">
+                                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                    <h2 class="h6 mb-0">{{ $product->name }}</h2>
+                                    <span class="fw-bold text-nowrap" style="color: var(--tf-green)">{{ rupiah($product->price_per_kg) }}/kg</span>
+                                </div>
+                                <label class="form-label mb-0 small text-muted" for="qty-{{ $product->id }}">Jumlah (kg)</label>
+                                <div class="input-group qty-group">
+                                    <button class="btn btn-outline-secondary" type="button" data-step="-5" data-target="qty-{{ $product->id }}" aria-label="Kurangi {{ $product->name }}" @disabled($product->stock_kg <= 0)>−</button>
+                                    <input type="number" class="form-control @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
+                                           name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, 0) }}" min="0" step="5"
+                                           max="{{ (int) $product->stock_kg }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" @disabled($product->stock_kg <= 0)>
+                                    <button class="btn btn-outline-secondary" type="button" data-step="5" data-target="qty-{{ $product->id }}" aria-label="Tambah {{ $product->name }}" @disabled($product->stock_kg <= 0)>+</button>
+                                </div>
+                                @error('qty.'.$product->id) <div class="text-danger small">{{ $message }}</div> @enderror
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="col-12"><div class="card card-body text-center text-muted">Belum ada sayur yang dijual.</div></div>
+                @endforelse
+            </div>
+        </section>
+
+        <aside class="col-lg-5">
+            <div class="card order-summary">
+                <div class="card-body d-flex flex-column gap-3">
+                    <h2 class="h5 mb-0">Data pemesan</h2>
+                    <div>
+                        <label class="form-label" for="name">Nama usaha / pemesan</label>
+                        <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Resto Sari Rasa" autocomplete="organization">
+                        @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="type">Jenis pelanggan</label>
+                            <select class="form-select @error('type') is-invalid @enderror" id="type" name="type">
+                                <option value="">Pilih…</option>
+                                @foreach ($types as $type)
+                                    <option value="{{ $type }}" @selected(old('type') === $type)>{{ $type }}</option>
+                                @endforeach
+                            </select>
+                            @error('type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="whatsapp">Nomor WhatsApp</label>
+                            <input class="form-control @error('whatsapp') is-invalid @enderror" id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}" inputmode="tel" placeholder="08xxxxxxxxxx">
+                            @error('whatsapp') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="address">Alamat pengiriman</label>
+                        <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="2" placeholder="Jalan, nomor, patokan">{{ old('address') }}</textarea>
+                        @error('address') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div>
+                        <label class="form-label" for="delivery_date">Tanggal kirim</label>
+                        <select class="form-select @error('delivery_date') is-invalid @enderror" id="delivery_date" name="delivery_date">
+                            <option value="">Pilih hari kirim…</option>
+                            @foreach ($deliveryDates as $date)
+                                <option value="{{ $date }}" @selected(old('delivery_date') === $date)>{{ tgl($date, 'l, j F Y') }}</option>
+                            @endforeach
+                        </select>
+                        @error('delivery_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div>
+                        <label class="form-label" for="notes">Catatan <span class="text-muted fw-normal">(opsional)</span></label>
+                        <input class="form-control @error('notes') is-invalid @enderror" id="notes" name="notes" value="{{ old('notes') }}" maxlength="200" placeholder="Contoh: kirim sebelum jam 9">
+                        @error('notes') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+
+                    <div>
+                        <div class="eyebrow mb-1">Ringkasan</div>
+                        <div id="summaryLines" class="small d-flex flex-column gap-1"><span class="text-muted">Belum ada sayur dipilih.</span></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline border-top pt-3">
+                        <span class="fw-semibold">Total</span>
+                        <span class="fs-4 fw-bold num" id="summaryTotal">Rp 0</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" id="orderSubmit">Pesan dan lanjut bayar</button>
+                    <p class="small text-muted mb-0">Setelah memesan, kamu langsung diarahkan ke halaman pembayaran. Pesanan diproses staf setelah bukti transfer masuk.</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
+@endsection
+
+@push('scripts')
+<script>
+    // Tombol +/- dan ringkasan harga. Perhitungan final tetap dilakukan di server.
+    const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const inputs = document.querySelectorAll('#orderForm input[name^="qty"]');
+
+    function updateSummary() {
+        let total = 0, lines = [];
+        inputs.forEach(input => {
+            const qty = parseFloat(input.value) || 0;
+            if (qty > 0) {
+                const sub = qty * input.dataset.price;
+                total += sub;
+                lines.push(`<div class="d-flex justify-content-between"><span>${input.dataset.name} × ${qty} kg</span><span class="num">${rupiah(sub)}</span></div>`);
+            }
+        });
+        document.getElementById('summaryLines').innerHTML = lines.join('') || '<span class="text-muted">Belum ada sayur dipilih.</span>';
+        document.getElementById('summaryTotal').textContent = rupiah(total);
+    }
+
+    document.querySelectorAll('[data-step]').forEach(btn => btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const max = parseFloat(input.max) || 0;
+        let value = (parseFloat(input.value) || 0) + parseFloat(btn.dataset.step);
+        input.value = Math.max(0, Math.min(max - (max % 5), Math.round(value / 5) * 5));
+        updateSummary();
+    }));
+    inputs.forEach(input => input.addEventListener('input', updateSummary));
+    document.getElementById('orderForm').addEventListener('submit', () => {
+        const btn = document.getElementById('orderSubmit');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan pesanan…';
+    });
+    updateSummary();
+</script>
+@endpush
