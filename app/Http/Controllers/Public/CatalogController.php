@@ -21,7 +21,6 @@ class CatalogController extends Controller
         return view('public.catalog', [
             'products' => Product::where('is_active', true)->orderBy('name')->get(),
             'deliveryDates' => Order::deliveryDates(),
-            'types' => Customer::TYPES,
             'areas' => Area::orderBy('city')->orderBy('district')->get(),
         ]);
     }
@@ -32,10 +31,9 @@ class CatalogController extends Controller
 
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:3', 'max:100'],
-            'type' => ['required', Rule::in(Customer::TYPES)],
             'whatsapp' => ['required', 'regex:/^08\d{8,11}$/'],
             'area_id' => ['required', 'exists:areas,id'],
-            'address' => ['required', 'string', 'min:8', 'max:255'],
+            'landmark' => ['required', 'string', 'min:3', 'max:150'],
             'delivery_date' => ['required', Rule::in(Order::deliveryDates())],
             'notes' => ['nullable', 'string', 'max:200'],
             'qty' => ['array'],
@@ -43,7 +41,8 @@ class CatalogController extends Controller
             'whatsapp.regex' => 'Nomor WhatsApp harus diawali 08 dan berisi 10–13 angka.',
             'area_id.required' => 'Pilih kota dan kecamatan pengiriman.',
             'area_id.exists' => 'Kecamatan yang dipilih tidak dikenal. Pilih ulang kota dan kecamatan.',
-            'address.required' => 'Isi alamat lengkap pengiriman.',
+            'landmark.required' => 'Isi patokan lokasi, misalnya nama jalan, warna pagar, atau dekat warung.',
+            'landmark.min' => 'Patokan lokasi terlalu singkat.',
             'delivery_date.in' => 'Pilih salah satu hari kirim (Senin, Rabu, atau Jumat).',
         ]);
 
@@ -62,11 +61,18 @@ class CatalogController extends Controller
         });
         $data = $validator->validate();
 
+        // Alamat dibentuk dari pilihan kecamatan dan kota ditambah patokan yang diketik pembeli.
+        $area = Area::findOrFail($data['area_id']);
+        $address = "{$data['landmark']}, {$area->district}, {$area->city}";
+
         // Pelanggan dikenali dari nomor WhatsApp; jika sudah ada, datanya diperbarui.
-        $customer = Customer::updateOrCreate(
-            ['whatsapp' => $data['whatsapp']],
-            ['name' => $data['name'], 'type' => $data['type'], 'address' => $data['address'], 'area_id' => $data['area_id']]
-        );
+        // Jenis pelanggan tidak lagi ditanyakan di form: pelanggan baru dicatat sebagai "Lainnya",
+        // pelanggan lama tetap memakai jenis yang sudah tersimpan.
+        $customer = Customer::firstOrNew(['whatsapp' => $data['whatsapp']]);
+        if (! $customer->exists) {
+            $customer->type = 'Lainnya';
+        }
+        $customer->fill(['name' => $data['name'], 'address' => $address, 'area_id' => $area->id])->save();
 
         $order = $orders->create($customer, $items, $data['delivery_date'], 'website', $data['notes'] ?? null);
 

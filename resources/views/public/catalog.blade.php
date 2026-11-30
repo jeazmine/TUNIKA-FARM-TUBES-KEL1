@@ -21,10 +21,6 @@
             <div class="hero-actions">
                 <a class="btn btn-primary rounded-pill hero-btn" href="#pesan">Pesan Sekarang</a>
             </div>
-            <a class="hero-scroll" href="#pesan">
-                <svg width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="21" rx="6.5"/><path d="M8 6v4" stroke-linecap="round"/></svg>
-                Gulir ke bawah
-            </a>
         </div>
 
         {{-- Kolom tengah: foto vertikal setinggi hero --}}
@@ -43,7 +39,7 @@
                 <div class="hero-feature">
                     <h2 class="hero-feature-name">{{ $highlight->name }}</h2>
                     <div class="hero-feature-meta">{{ rupiah($highlight->price_per_kg) }}/kg · {{ $highlight->stock_kg > 0 ? 'stok '.fmt_kg($highlight->stock_kg) : 'stok habis' }}</div>
-                    <p class="hero-feature-text">{{ $highlight->name }} ditanam hidroponik di Tunika Farm dan dikirim setiap Senin, Rabu, atau Jumat. Pilih jumlahnya di bawah, lalu bayar transfer langsung di website ini.</p>
+                    <p class="hero-feature-text">{{ $highlight->name }} ditanam hidroponik di Tunika Farm dan dikirim setiap Senin, Rabu, atau Jumat. Pilih sayurnya di bawah, isi alamat, lalu bayar transfer langsung di website ini.</p>
                 </div>
             @endif
         </div>
@@ -54,162 +50,244 @@
 @section('content')
 <section id="pesan" class="hero-order" aria-labelledby="pesanTitle">
     <h2 class="hero-order-title" id="pesanTitle">Pesan Sayur</h2>
-    <p class="hero-order-note">Untuk resto, supplier, dan broker. Minimal pesanan {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh. Setelah memesan kamu diarahkan ke halaman pembayaran transfer.</p>
-@if ($errors->any())
-    <div class="alert alert-danger">Pesanan belum terkirim. Periksa isian yang ditandai merah.</div>
-@endif
+    <p class="hero-order-note">Pilih sayur dulu, lalu isi alamat pengiriman. Minimal pesanan mengikuti jarak alamatmu ke kebun: {{ \App\Models\Area::MIN_KG_NEAR }} kg sampai {{ \App\Models\Area::FAR_KM }} km, {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh. Harga sama untuk semua pembeli, pembayaran lewat transfer setelah memesan.</p>
 
-<form method="POST" action="{{ route('catalog.order') }}" id="orderForm" novalidate>
-    @csrf
-    <div class="row g-4 align-items-start">
-        <section class="col-lg-7" aria-label="Katalog sayur" id="katalog">
-            @error('qty') <div class="alert alert-warning">{{ $message }}</div> @enderror
-            <div class="row g-3">
-                @forelse ($products as $product)
-                    <div class="col-md-6">
-                        <div class="card h-100 overflow-hidden">
-                            <div class="product-visual {{ $loop->even ? 'alt' : '' }}">
-                                @include('partials.leaf', ['size' => 56, 'color' => '#1F5A37'])
-                                @if ($product->stock_kg > 0)
-                                    <span class="badge text-bg-light text-success">Stok {{ fmt_kg($product->stock_kg) }}</span>
-                                @else
-                                    <span class="badge text-bg-danger">Stok habis</span>
-                                @endif
-                            </div>
-                            <div class="card-body d-flex flex-column gap-2">
-                                <div class="d-flex justify-content-between align-items-baseline gap-2">
-                                    <h2 class="h6 mb-0">{{ $product->name }}</h2>
-                                    <span class="fw-bold text-nowrap" style="color: var(--tf-green)">{{ rupiah($product->price_per_kg) }}/kg</span>
-                                </div>
-                                <label class="form-label mb-0 small text-muted" for="qty-{{ $product->id }}">Jumlah (kg)</label>
-                                <div class="input-group qty-group">
-                                    <button class="btn btn-outline-secondary" type="button" data-step="-1" data-target="qty-{{ $product->id }}" aria-label="Kurangi {{ $product->name }}" @disabled($product->stock_kg <= 0)>−</button>
-                                    <input type="number" class="form-control @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
-                                           name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, 0) }}" min="0" step="0.1" inputmode="decimal"
-                                           max="{{ $product->stock_kg + 0 }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" @disabled($product->stock_kg <= 0)>
-                                    <button class="btn btn-outline-secondary" type="button" data-step="1" data-target="qty-{{ $product->id }}" aria-label="Tambah {{ $product->name }}" @disabled($product->stock_kg <= 0)>+</button>
-                                </div>
-                                @error('qty.'.$product->id) <div class="text-danger small">{{ $message }}</div> @enderror
-                            </div>
-                        </div>
-                    </div>
-                @empty
-                    <div class="col-12"><div class="card card-body text-center text-muted">Belum ada sayur yang dijual.</div></div>
-                @endforelse
-            </div>
-        </section>
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">Pesanan belum terkirim. Periksa isian yang ditandai merah.</div>
+    @endif
 
-        <aside class="col-lg-5">
-            <div class="card order-summary">
-                <div class="card-body d-flex flex-column gap-3">
-                    <h2 class="h5 mb-0">Data pemesan</h2>
-                    <div>
-                        <label class="form-label" for="name">Nama usaha / pemesan</label>
-                        <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Resto Sari Rasa" autocomplete="organization">
-                        @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-sm-6">
-                            <label class="form-label" for="type">Jenis pelanggan</label>
-                            <select class="form-select @error('type') is-invalid @enderror" id="type" name="type">
-                                <option value="">Pilih…</option>
-                                @foreach ($types as $type)
-                                    <option value="{{ $type }}" @selected(old('type') === $type)>{{ $type }}</option>
-                                @endforeach
-                            </select>
-                            @error('type') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    <form method="POST" action="{{ route('catalog.order') }}" id="orderForm" novalidate>
+        @csrf
+        <div class="row g-4 align-items-start">
+            {{-- Langkah 1: katalog. Klik kartu untuk memilih, klik lagi untuk membatalkan. --}}
+            <section class="col-lg-7" aria-labelledby="stepSayur" id="katalog">
+                <h3 class="order-step" id="stepSayur"><span>1</span> Pilih sayur</h3>
+                @error('qty') <div class="alert alert-warning" role="alert">{{ $message }}</div> @enderror
+                <div class="row g-3">
+                    @forelse ($products as $product)
+                        <div class="col-md-6">
+                            <label class="product-pick" for="pick-{{ $product->id }}">
+                                <input class="product-pick-input" type="checkbox" id="pick-{{ $product->id }}" data-id="{{ $product->id }}"
+                                       @checked((float) str_replace(',', '.', (string) old('qty.'.$product->id, 0)) > 0) @disabled($product->stock_kg <= 0)>
+                                <span class="card h-100 overflow-hidden">
+                                    <span class="product-visual {{ $loop->even ? 'alt' : '' }}">
+                                        @include('partials.leaf', ['size' => 56, 'color' => '#1F5A37'])
+                                        @if ($product->stock_kg > 0)
+                                            <span class="badge text-bg-light text-success">Stok {{ fmt_kg($product->stock_kg) }}</span>
+                                        @else
+                                            <span class="badge text-bg-danger">Stok habis</span>
+                                        @endif
+                                    </span>
+                                    <span class="card-body d-flex flex-column gap-2">
+                                        <span class="d-flex justify-content-between align-items-baseline gap-2">
+                                            <span class="h6 mb-0">{{ $product->name }}</span>
+                                            <span class="fw-bold text-nowrap" style="color: var(--tf-green)">{{ rupiah($product->price_per_kg) }}/kg</span>
+                                        </span>
+                                        <span class="product-pick-state" data-state-for="{{ $product->id }}">{{ $product->stock_kg > 0 ? 'Klik untuk memilih' : 'Tidak tersedia' }}</span>
+                                    </span>
+                                </span>
+                            </label>
                         </div>
-                        <div class="col-sm-6">
-                            <label class="form-label" for="whatsapp">Nomor WhatsApp</label>
-                            <input class="form-control @error('whatsapp') is-invalid @enderror" id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}" inputmode="tel" placeholder="08xxxxxxxxxx">
-                            @error('whatsapp') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        </div>
-                    </div>
-                    @include('partials.area-picker', ['areas' => $areas, 'selectedId' => old('area_id')])
-                    <div>
-                        <label class="form-label" for="address">Alamat lengkap</label>
-                        <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="2" placeholder="Jalan, nomor, patokan">{{ old('address') }}</textarea>
-                        @error('address') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                    <div>
-                        <label class="form-label" for="delivery_date">Tanggal kirim</label>
-                        <select class="form-select @error('delivery_date') is-invalid @enderror" id="delivery_date" name="delivery_date">
-                            <option value="">Pilih hari kirim…</option>
-                            @foreach ($deliveryDates as $date)
-                                <option value="{{ $date }}" @selected(old('delivery_date') === $date)>{{ tgl($date, 'l, j F Y') }}</option>
-                            @endforeach
-                        </select>
-                        @error('delivery_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                    <div>
-                        <label class="form-label" for="notes">Catatan <span class="text-muted fw-normal">(opsional)</span></label>
-                        <input class="form-control @error('notes') is-invalid @enderror" id="notes" name="notes" value="{{ old('notes') }}" maxlength="200" placeholder="Contoh: kirim sebelum jam 9">
-                        @error('notes') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-
-                    <div>
-                        <div class="eyebrow mb-1">Ringkasan</div>
-                        <div id="summaryLines" class="small d-flex flex-column gap-1"><span class="text-muted">Belum ada sayur dipilih.</span></div>
-                    </div>
-                    <div id="minWarning" class="alert alert-warning small mb-0 d-none" role="status"></div>
-                    <div class="d-flex justify-content-between align-items-baseline border-top pt-3">
-                        <span class="fw-semibold">Total</span>
-                        <span class="fs-4 fw-bold num" id="summaryTotal">Rp 0</span>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-lg" id="orderSubmit">Pesan dan lanjut bayar</button>
-                    <p class="small text-muted mb-0">Setelah memesan, kamu langsung diarahkan ke halaman pembayaran. Pesanan diproses staf setelah bukti transfer masuk.</p>
+                    @empty
+                        <div class="col-12"><div class="card card-body text-center text-muted">Belum ada sayur yang dijual.</div></div>
+                    @endforelse
                 </div>
-            </div>
-        </aside>
-    </div>
-</form>
+            </section>
+
+            <aside class="col-lg-5">
+                <div class="card order-summary">
+                    <div class="card-body d-flex flex-column gap-3">
+                        <div id="emptyPick" class="alert alert-info mb-0" role="status">Klik sayur di sebelah kiri untuk mulai memesan.</div>
+
+                        {{-- Langkah 2: data pemesan dan alamat. Terkunci sampai ada sayur dipilih. --}}
+                        <fieldset class="order-fieldset" id="stepAlamat">
+                            <legend class="order-step"><span>2</span> Data pemesan dan alamat</legend>
+                            <div class="d-flex flex-column gap-3">
+                                <div>
+                                    <label class="form-label" for="name">Nama pemesan</label>
+                                    <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Resto Sari Rasa" autocomplete="organization">
+                                    @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                                <div>
+                                    <label class="form-label" for="whatsapp">Nomor WhatsApp</label>
+                                    <input class="form-control @error('whatsapp') is-invalid @enderror" id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="tel">
+                                    @error('whatsapp') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                                @include('partials.area-picker', ['areas' => $areas, 'selectedId' => old('area_id')])
+                                <div id="addressPreview" class="address-preview" aria-live="off">Alamat akan terbentuk dari kecamatan, kota, dan patokan.</div>
+                                <div>
+                                    <label class="form-label" for="landmark">Patokan lokasi</label>
+                                    <input class="form-control @error('landmark') is-invalid @enderror" id="landmark" name="landmark" value="{{ old('landmark') }}" maxlength="150" placeholder="Nama jalan, nomor, warna pagar, atau dekat warung">
+                                    @error('landmark') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        {{-- Langkah 3: jumlah mulai dari minimal area, lalu tanggal kirim dan catatan. --}}
+                        <fieldset class="order-fieldset" id="stepJumlah">
+                            <legend class="order-step"><span>3</span> Jumlah dan pengiriman</legend>
+                            <div class="d-flex flex-column gap-3">
+                                @foreach ($products as $product)
+                                    <div data-qty-row="{{ $product->id }}" hidden>
+                                        <label class="form-label" for="qty-{{ $product->id }}">{{ $product->name }} (kg)</label>
+                                        <input type="number" class="form-control qty-input @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
+                                               name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="0" step="0.1" inputmode="decimal" placeholder="0"
+                                               max"{{ $product->stock_kg + 0 }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" disabled>
+                                        <div class="form-text">Stok {{ fmt_kg($product->stock_kg) }} · {{ rupiah($product->price_per_kg) }}/kg</div>
+                                        @error('qty.'.$product->id) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                                    </div>
+                                @endforeach
+                                <div>
+                                    <label class="form-label" for="delivery_date">Tanggal kirim</label>
+                                    <select class="form-select @error('delivery_date') is-invalid @enderror" id="delivery_date" name="delivery_date">
+                                        <option value="">Pilih hari kirim…</option>
+                                        @foreach ($deliveryDates as $date)
+                                            <option value="{{ $date }}" @selected(old('delivery_date') === $date)>{{ tgl($date, 'l, j F Y') }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('delivery_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                                <div>
+                                    <label class="form-label" for="notes">Catatan <span class="text-muted fw-normal">(opsional)</span></label>
+                                    <input class="form-control @error('notes') is-invalid @enderror" id="notes" name="notes" value="{{ old('notes') }}" maxlength="200" placeholder="Contoh: kirim sebelum jam 9">
+                                    @error('notes') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <div>
+                            <div class="eyebrow mb-1">Ringkasan</div>
+                            <div id="summaryLines" class="small d-flex flex-column gap-1"><span class="text-muted">Belum ada sayur dipilih.</span></div>
+                        </div>
+                        <div id="minWarning" class="alert alert-warning small mb-0 d-none" role="status"></div>
+                        <div class="d-flex justify-content-between align-items-baseline border-top pt-3">
+                            <span class="fw-semibold">Total</span>
+                            <span class="fs-4 fw-bold num" id="summaryTotal">Rp 0</span>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg" id="orderSubmit">Pesan dan lanjut bayar</button>
+                        <p class="small text-muted mb-0" id="submitHint">Pilih sayur dan alamat dulu sebelum memesan. Setelah memesan kamu langsung diarahkan ke halaman pembayaran.</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </form>
 </section>
 @endsection
 
 @push('scripts')
 <script>
-    // Tombol +/- dan ringkasan harga. Perhitungan final tetap dilakukan di server.
+    // Alur: pilih sayur -> isi alamat (jarak menentukan minimal) -> jumlah otomatis mulai dari minimal.
+    // Perhitungan dan validasi final tetap dilakukan di server.
     const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
-    const inputs = document.querySelectorAll('#orderForm input[name^="qty"]');
+    const round1 = n => Math.round(n * 10) / 10;
+    const kg = n => round1(n).toLocaleString('id-ID') + ' kg';
+    const num = v => parseFloat(String(v).replace(',', '.')) || 0;
 
-    let areaMin = 0;
-    document.addEventListener('areachange', e => { areaMin = e.detail.min; updateSummary(); });
-    const kg = n => (Math.round(n * 10) / 10).toLocaleString('id-ID') + ' kg';
+    const picks = [...document.querySelectorAll('.product-pick-input')];
+    const qtyInput = id => document.getElementById('qty-' + id);
+    const qtyRow = id => document.querySelector('[data-qty-row="' + id + '"]');
+    const stepAlamat = document.getElementById('stepAlamat');
+    const stepJumlah = document.getElementById('stepJumlah');
+    const submitBtn = document.getElementById('orderSubmit');
+    const warn = document.getElementById('minWarning');
+    let areaMin = 0, areaId = '', shortOfStock = false;
+
+    const selected = () => picks.filter(p => p.checked);
+    const totalKg = () => selected().reduce((s, p) => s + num(qtyInput(p.dataset.id).value), 0);
+
+    // Naikkan jumlah sampai total mencapai minimal area. Tidak pernah menurunkan, dan tidak melewati stok.
+    function ensureMin() {
+        shortOfStock = false;
+        if (!areaMin || !selected().length) return;
+        let deficit = round1(areaMin - totalKg());
+        for (const p of selected()) {
+            if (deficit <= 0) break;
+            const input = qtyInput(p.dataset.id);
+            const cur = num(input.value);
+            const add = Math.min(deficit, round1(num(input.max) - cur));
+            if (add > 0) { input.value = round1(cur + add); deficit = round1(deficit - add); }
+        }
+        shortOfStock = deficit > 0;
+    }
+
+    function render(topUp) {
+        const sel = selected();
+        picks.forEach(p => {
+            const on = p.checked, id = p.dataset.id, input = qtyInput(id);
+            p.closest('.product-pick').classList.toggle('is-selected', on);
+            const state = document.querySelector('[data-state-for="' + id + '"]');
+            if (state && !p.disabled) state.textContent = on ? 'Dipilih. Klik lagi untuk membatalkan' : 'Klik untuk memilih';
+            qtyRow(id).hidden = !on;
+            input.disabled = !on;
+            if (!on) input.value = '';
+        });
+
+        document.getElementById('emptyPick').classList.toggle('d-none', sel.length > 0);
+        stepAlamat.disabled = sel.length === 0;
+        stepJumlah.disabled = sel.length === 0 || !areaId;
+        submitBtn.disabled = sel.length === 0 || !areaId;
+        document.getElementById('submitHint').classList.toggle('d-none', !submitBtn.disabled);
+
+        if (topUp) ensureMin();
+        updateSummary();
+    }
 
     function updateSummary() {
-        let total = 0, totalKg = 0, lines = [];
-        inputs.forEach(input => {
-            const qty = parseFloat(String(input.value).replace(',', '.')) || 0;
+        let total = 0, lines = [];
+        selected().forEach(p => {
+            const input = qtyInput(p.dataset.id), qty = num(input.value);
             if (qty > 0) {
                 const sub = qty * input.dataset.price;
                 total += sub;
-                totalKg += qty;
-                lines.push(`<div class="d-flex justify-content-between"><span>${input.dataset.name} × ${qty} kg</span><span class="num">${rupiah(sub)}</span></div>`);
+                lines.push('<div class="d-flex justify-content-between"><span>' + input.dataset.name + ' × ' + kg(qty) + '</span><span class="num">' + rupiah(sub) + '</span></div>');
             }
         });
         document.getElementById('summaryLines').innerHTML = lines.join('') || '<span class="text-muted">Belum ada sayur dipilih.</span>';
         document.getElementById('summaryTotal').textContent = rupiah(total);
 
-        // Peringatan saja; validasi final tetap di server.
-        const warn = document.getElementById('minWarning');
-        const short = areaMin > 0 && totalKg > 0 && totalKg < areaMin;
-        warn.classList.toggle('d-none', !short);
-        if (short) warn.textContent = 'Total baru ' + kg(totalKg) + '. Minimal pesanan untuk areamu ' + areaMin + ' kg, kurang ' + kg(areaMin - totalKg) + '.';
+        const kgNow = totalKg();
+        const short = areaMin > 0 && selected().length > 0 && kgNow < areaMin;
+        warn.classList.toggle('d-none', !short && !shortOfStock);
+        if (short) warn.textContent = 'Total baru ' + kg(kgNow) + '. Minimal pesanan untuk alamatmu ' + areaMin + ' kg, kurang ' + kg(areaMin - kgNow) + '.';
+        else if (shortOfStock) warn.textContent = 'Stok sayur yang dipilih belum cukup untuk minimal ' + areaMin + ' kg. Pilih sayur lain atau pesan di hari lain.';
     }
 
-    document.querySelectorAll('[data-step]').forEach(btn => btn.addEventListener('click', () => {
-        const input = document.getElementById(btn.dataset.target);
-        const max = parseFloat(input.max) || 0;
-        const value = (parseFloat(String(input.value).replace(',', '.')) || 0) + parseFloat(btn.dataset.step);
-        input.value = Math.max(0, Math.min(max, Math.round(value * 10) / 10));
-        updateSummary();
-    }));
-    inputs.forEach(input => input.addEventListener('input', updateSummary));
-    document.getElementById('orderForm').addEventListener('submit', () => {
-        const btn = document.getElementById('orderSubmit');
-        btn.disabled = true;
-        btn.textContent = 'Menyimpan pesanan…';
+    function updateAddress() {
+        const detail = window.__area || {};
+        const parts = [document.getElementById('landmark').value.trim(), detail.district, detail.city].filter(Boolean);
+        document.getElementById('addressPreview').textContent = parts.length > 2 || (parts.length && detail.district)
+            ? 'Alamat: ' + parts.join(', ')
+            : 'Alamat akan terbentuk dari kecamatan, kota, dan patokan.';
+    }
+
+    document.addEventListener('areachange', e => {
+        areaMin = e.detail.min; areaId = e.detail.id; window.__area = e.detail;
+        updateAddress();
+        render(true);
     });
-    updateSummary();
+    document.getElementById('landmark').addEventListener('input', updateAddress);
+
+    picks.forEach(p => p.addEventListener('change', () => render(true)));
+    document.querySelectorAll('.qty-input').forEach(input => {
+        input.addEventListener('input', updateSummary);
+        input.addEventListener('change', () => { ensureMin(); updateSummary(); });
+    });
+
+    document.getElementById('orderForm').addEventListener('submit', () => {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan pesanan…';
+    });
+
+    // Keadaan awal (termasuk isian lama setelah validasi gagal): area picker sudah menyala sebelum skrip ini.
+    (function init() {
+        const sel = document.getElementById('area_id');
+        const data = document.getElementById('areaData');
+        if (sel && data && sel.value) {
+            const a = JSON.parse(data.textContent).find(x => String(x.id) === sel.value);
+            if (a) { areaMin = a.min; areaId = String(a.id); window.__area = a; }
+        }
+        updateAddress();
+        render(false);
+    })();
 </script>
 @endpush

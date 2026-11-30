@@ -107,7 +107,6 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
 .hero-lead { color: var(--tf-muted); font-size: .95rem; max-width: 36ch; margin-bottom: 1.5rem; }
 .hero-actions { display: flex; flex-direction: column; align-items: stretch; }
 .hero-btn { padding: .7rem 1.5rem; font-weight: 600; box-shadow: none; white-space: nowrap; }
-.hero-scroll { display: none; }
 
 /* Panel foto: di layar kecil gambar dikurung di dalam banner, di desktop gambar boleh keluar panel */
 .hero-media { position: relative; height: 280px; overflow: hidden; background: var(--tf-green-soft); }
@@ -132,8 +131,6 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
     .hero-grid { grid-template-columns: minmax(0, 38fr) minmax(0, 28fr) minmax(0, 34fr); column-gap: clamp(1.5rem, 3vw, 3rem); min-height: clamp(30rem, 74vh, 42rem); }
     .hero-left { padding: 3rem 0 4.5rem; }
     .hero-title { font-size: clamp(2.5rem, 3.3vw, 3.5rem); }
-    .hero-scroll { display: inline-flex; align-items: center; gap: .6rem; position: absolute; left: 0; bottom: 1.5rem; min-height: 2.75rem; font-size: .8rem; color: var(--tf-muted); text-decoration: none; }
-    .hero-scroll:hover { color: var(--tf-ink); }
 
     /* Efek "keluar": panel tetap, gambar 160% lebar panel dan menimpa area putih di kiri-kanan */
     .hero-media { height: auto; overflow: visible; z-index: 2; }
@@ -151,9 +148,26 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
 .product-visual { height: 132px; display: flex; align-items: center; justify-content: center; position: relative; background: #CFE8B8; }
 .product-visual.alt { background: #BFE0C8; }
 .product-visual .badge { position: absolute; top: .75rem; left: .75rem; }
-.qty-group { max-width: 180px; }
-.qty-group .form-control { text-align: center; font-weight: 700; }
 .order-summary { position: sticky; top: 1rem; }
+
+/* ---------- alur pesan bertahap ---------- */
+.order-step { display: flex; align-items: center; gap: .6rem; float: none; width: auto; margin: 0 0 .75rem; font-size: 1rem; font-weight: 700; }
+.order-step span { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--tf-green-soft); color: var(--tf-green-dark); font-size: .85rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.order-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; transition: opacity .15s; }
+.order-fieldset:disabled { opacity: .4; }
+.order-summary .card-body > .order-fieldset:disabled .form-control, .order-fieldset:disabled .form-select { cursor: not-allowed; }
+.product-pick { display: block; position: relative; height: 100%; cursor: pointer; }
+.product-pick-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.product-pick .card { border: 2px solid var(--tf-line); transition: border-color .15s, box-shadow .15s; }
+.product-pick:hover .card { border-color: #B9C9B2; }
+.product-pick.is-selected .card { border-color: var(--tf-green); box-shadow: 0 0 0 3px rgba(46, 122, 77, .18), 0 10px 24px -16px rgba(22, 32, 26, .16); }
+.product-pick-input:focus-visible + .card { outline: 3px solid var(--tf-green); outline-offset: 2px; }
+.product-pick-input:disabled + .card { opacity: .55; cursor: not-allowed; }
+.product-pick-state { font-size: .85rem; font-weight: 600; color: var(--tf-muted); }
+.product-pick.is-selected .product-pick-state { color: var(--tf-green-dark); }
+.address-preview { font-size: .85rem; font-weight: 600; color: var(--tf-green-dark); background: var(--tf-green-soft); border-radius: .6rem; padding: .6rem .8rem; overflow-wrap: anywhere; }
+.qty-input { font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .code-box { font-size: 1.9rem; font-weight: 800; letter-spacing: .04em; background: var(--tf-green-soft); color: var(--tf-green); border-radius: .6rem; padding: .4rem 1rem; display: inline-block; }
 .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
 .timeline .step { font-size: .85rem; font-weight: 600; color: var(--tf-muted); }
