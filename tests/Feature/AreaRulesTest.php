@@ -186,12 +186,16 @@ class AreaRulesTest extends TestCase
             ->assertSessionHasErrors('landmark');
     }
 
-    public function test_halaman_katalog_alur_klik_sayur_tanpa_tombol_plus_minus(): void
+    public function test_halaman_katalog_alur_klik_sayur_dan_tombol_jumlah_di_langkah_3(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringContainsString('product-pick-input', $html);
         $this->assertStringContainsString('name="landmark"', $html);
-        $this->assertStringNotContainsString('data-step', $html);
+        // tombol + dan - ada di bagian jumlah (satu pasang per sayur), tidak ada di kartu katalog
+        $this->assertSame(2 * \App\Models\Product::where('is_active', true)->count(), substr_count($html, 'data-qty-step="'));
+        $this->assertStringNotContainsString('data-step=', $html);
+        // batas stok pada tiap kolom jumlah harus valid, karena skrip memakainya untuk mengisi minimal otomatis
+        $this->assertSame(\App\Models\Product::where('is_active', true)->count(), preg_match_all('/id="qty-\d+"[^>]*?\smax="\d+(\.\d+)?"/s', $html));
         $this->assertStringNotContainsString('name="type"', $html);
         $this->assertStringNotContainsString('Gulir ke bawah', $html);
     }

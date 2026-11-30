@@ -127,12 +127,17 @@
                         <fieldset class="order-fieldset" id="stepJumlah">
                             <legend class="order-step"><span>3</span> Jumlah dan pengiriman</legend>
                             <div class="d-flex flex-column gap-3">
+                                <div id="minHint" class="small fw-semibold text-success-emphasis" aria-live="polite"></div>
                                 @foreach ($products as $product)
                                     <div data-qty-row="{{ $product->id }}" hidden>
                                         <label class="form-label" for="qty-{{ $product->id }}">{{ $product->name }} (kg)</label>
-                                        <input type="number" class="form-control qty-input @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
-                                               name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="0" step="0.1" inputmode="decimal" placeholder="0"
-                                               max"{{ $product->stock_kg + 0 }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" disabled>
+                                        <div class="input-group qty-group">
+                                            <button class="btn btn-outline-secondary" type="button" data-qty-step="-1" data-target="qty-{{ $product->id }}" aria-label="Kurangi {{ $product->name }} 1 kg">−</button>
+                                            <input type="number" class="form-control qty-input @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
+                                                   name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="0" step="0.1" inputmode="decimal" placeholder="0"
+                                                   max="{{ $product->stock_kg + 0 }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" disabled>
+                                            <button class="btn btn-outline-secondary" type="button" data-qty-step="1" data-target="qty-{{ $product->id }}" aria-label="Tambah {{ $product->name }} 1 kg">+</button>
+                                        </div>
                                         <div class="form-text">Stok {{ fmt_kg($product->stock_kg) }} · {{ rupiah($product->price_per_kg) }}/kg</div>
                                         @error('qty.'.$product->id) <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                     </div>
@@ -232,6 +237,19 @@
         updateSummary();
     }
 
+    // Tombol - tidak bisa menurunkan total di bawah minimal area; tombol + tidak melewati stok.
+    function updateButtons() {
+        const spare = areaMin ? round1(totalKg() - areaMin) : Infinity;
+        document.querySelectorAll('[data-qty-step]').forEach(btn => {
+            const input = document.getElementById(btn.dataset.target);
+            const value = num(input.value);
+            btn.disabled = parseFloat(btn.dataset.qtyStep) < 0 ? (value <= 0 || spare <= 0) : (value >= num(input.max));
+        });
+        document.getElementById('minHint').textContent = areaMin && selected().length
+            ? 'Jumlah mulai dari ' + areaMin + ' kg, sesuai jarak alamatmu' + (window.__area && window.__area.km ? ' (' + window.__area.km + ')' : '') + '.'
+            : '';
+    }
+
     function updateSummary() {
         let total = 0, lines = [];
         selected().forEach(p => {
@@ -245,6 +263,7 @@
         document.getElementById('summaryLines').innerHTML = lines.join('') || '<span class="text-muted">Belum ada sayur dipilih.</span>';
         document.getElementById('summaryTotal').textContent = rupiah(total);
 
+        updateButtons();
         const kgNow = totalKg();
         const short = areaMin > 0 && selected().length > 0 && kgNow < areaMin;
         warn.classList.toggle('d-none', !short && !shortOfStock);
@@ -268,6 +287,22 @@
     document.getElementById('landmark').addEventListener('input', updateAddress);
 
     picks.forEach(p => p.addEventListener('change', () => render(true)));
+    document.querySelectorAll('[data-qty-step]').forEach(btn => btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const step = parseFloat(btn.dataset.qtyStep), value = num(input.value);
+        let next;
+        if (step > 0) {
+            next = Math.min(round1(value + step), num(input.max));
+        } else {
+            // turun paling banyak sebesar sisa di atas minimal, supaya total tidak lebih kecil dari minimal
+            const room = areaMin ? Math.min(-step, round1(totalKg() - areaMin)) : -step;
+            if (room <= 0) return;
+            next = Math.max(0, round1(value - room));
+        }
+        input.value = next;
+        ensureMin();
+        updateSummary();
+    }));
     document.querySelectorAll('.qty-input').forEach(input => {
         input.addEventListener('input', updateSummary);
         input.addEventListener('change', () => { ensureMin(); updateSummary(); });
