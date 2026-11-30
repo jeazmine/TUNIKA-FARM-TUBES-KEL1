@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AreaController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -81,6 +82,11 @@ Route::middleware('auth')->prefix('admin')->group(function () {
             ->except(['show'])
             ->parameters(['produk' => 'product'])
             ->names('products');
+
+        Route::resource('area-pengiriman', AreaController::class)
+            ->except(['show'])
+            ->parameters(['area-pengiriman' => 'area'])
+            ->names('areas');
 
         Route::resource('pengguna', UserController::class)
             ->except(['show'])
