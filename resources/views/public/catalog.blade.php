@@ -1,35 +1,68 @@
 @extends('layouts.public')
 @section('title', 'Pesan Sayur')
 
-@section('content')
-<section class="hero hero-split mb-5">
-<div class="hero-copy">
-        <div class="eyebrow mb-2">Sayur hidroponik segar</div>
-        <h1 class="mb-2" style="max-width: 20ch">Pesan selada dan pakcoy langsung dari kebun Tunika Farm</h1>
-        <p class="mb-3">Untuk resto, supplier, dan broker. Pilih jumlah, isi data, lalu bayar transfer langsung di website ini.</p>
-        <div class="d-flex flex-wrap gap-2">
-            <span class="chip">Kirim Senin, Rabu, Jumat</span>
-            <span class="chip">Minimal {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh</span>
+@section('hero')
+@php
+    $highlight = $products->first();
+    $tableCount = \App\Models\ProductionTable::count();
+    $hasPhoto = file_exists(public_path('images/hero-kebun.jpg'));
+@endphp
+<section class="hero-stage" aria-labelledby="heroTitle">
+    <div class="container hero-grid">
+        {{-- Kolom kiri: pesan utama dan aksi --}}
+        <div class="hero-left">
+            <div class="hero-eyebrow">Sayur Hidroponik</div>
+            <h1 class="hero-title" id="heroTitle">
+                <span class="hero-light">Segar Dipetik</span>
+                <span>Langsung dari</span>
+                <span><mark class="hero-mark">Kebun</mark> Kami</span>
+            </h1>
+            <p class="hero-lead">Selada keriting hijau dan pakcoy dari {{ $tableCount }} meja hidroponik Tunika Farm. Dikirim setiap Senin, Rabu, dan Jumat.</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary rounded-pill hero-btn" href="#pesan">Pesan Sekarang</a>
+                <a class="hero-textlink" href="{{ route('track') }}">
+                    <span class="hero-dot" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M2.5 1.2v7.6L8.7 5z"/></svg></span>
+                    Cek Status Pesanan
+                </a>
+            </div>
+            <a class="hero-scroll" href="#pesan">
+                <svg width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="21" rx="6.5"/><path d="M8 6v4" stroke-linecap="round"/></svg>
+                Gulir ke bawah
+            </a>
+        </div>
+
+        {{-- Kolom tengah: foto vertikal setinggi hero --}}
+        <div class="hero-media">
+            @if ($hasPhoto)
+                <img class="hero-media-photo" src="{{ asset('images/hero-kebun.jpg') }}" alt="Selada hidroponik di meja produksi Tunika Farm" fetchpriority="high">
+            @else
+                {{-- ganti dengan foto asli kebun Tunika Farm: simpan di public/images/hero-kebun.jpg, blok ini otomatis memakainya --}}
+                <img class="hero-media-cutout" src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
+            @endif
+        </div>
+
+        {{-- Kolom kanan: goresan hiasan dan sorotan produk dari data asli --}}
+        <div class="hero-right">
+            <svg class="hero-squiggle" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 78c18-52 78-62 72-16-5 36-52 30-38 2 14-28 54-8 100-30"/></svg>
+            @if ($highlight)
+                <div class="hero-feature">
+                    <h2 class="hero-feature-name">{{ $highlight->name }}</h2>
+                    <div class="hero-feature-meta">{{ rupiah($highlight->price_per_kg) }}/kg · {{ $highlight->stock_kg > 0 ? 'stok '.fmt_kg($highlight->stock_kg) : 'stok habis' }}</div>
+                    <p class="hero-feature-text">{{ $highlight->name }} ditanam hidroponik di Tunika Farm dan dikirim setiap Senin, Rabu, atau Jumat. Pilih jumlahnya di bawah, lalu bayar transfer langsung di website ini.</p>
+                    <a class="hero-feature-link" href="#pesan">Pesan Sekarang
+                        <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6h23M19 1l5 5-5 5"/></svg>
+                    </a>
+                </div>
+            @endif
         </div>
     </div>
-    <div class="hero-photo">
-        <img src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
-    </div>
-    <aside class="hero-prices" aria-label="Harga sayur">
-        <h2 class="h5 mb-3">Harga hari ini</h2>
-        @forelse ($products as $product)
-            <div class="price-row">
-                <div class="fw-bold">{{ $product->name }}</div>
-                <div class="price">{{ rupiah($product->price_per_kg) }}<span>/kg</span></div>
-                <div class="small text-muted">{{ $product->stock_kg > 0 ? 'Stok '.fmt_kg($product->stock_kg) : 'Stok habis' }}</div>
-            </div>
-        @empty
-            <p class="small text-muted mb-0">Belum ada sayur yang dijual.</p>
-        @endforelse
-        <a class="btn btn-primary mt-3" href="#katalog">Pilih jumlah pesanan</a>
-    </aside>
 </section>
+@endsection
 
+@section('content')
+<section id="pesan" class="hero-order" aria-labelledby="pesanTitle">
+    <h2 class="hero-order-title" id="pesanTitle">Pesan Sayur</h2>
+    <p class="hero-order-note">Untuk resto, supplier, dan broker. Minimal pesanan {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh. Setelah memesan kamu diarahkan ke halaman pembayaran transfer.</p>
 @if ($errors->any())
     <div class="alert alert-danger">Pesanan belum terkirim. Periksa isian yang ditandai merah.</div>
 @endif
@@ -138,6 +171,7 @@
         </aside>
     </div>
 </form>
+</section>
 @endsection
 
 @push('scripts')
