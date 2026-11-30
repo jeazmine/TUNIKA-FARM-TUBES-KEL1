@@ -23,10 +23,12 @@
                         <td class="text-end">{{ $c->orders_count }}</td><td class="text-end text-nowrap">{{ rupiah($c->spent) }}</td>
                         <td><div class="d-flex gap-1 justify-content-end">
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('customers.edit', $c) }}">Ubah</a>
-                            <form method="POST" action="{{ route('customers.destroy', $c) }}" data-confirm="Hapus pelanggan {{ $c->name }}?">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
-                            </form>
+                            @if (auth()->user()->isPemilik())
+                                <form method="POST" action="{{ route('customers.destroy', $c) }}" data-confirm="Hapus pelanggan {{ $c->name }}?">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+                                </form>
+                            @endif
                         </div></td>
                     </tr>
                 @empty

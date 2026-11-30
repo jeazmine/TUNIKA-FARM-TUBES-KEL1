@@ -4,7 +4,7 @@
 @section('content')
 @include('partials.page-head', [
     'title' => 'Pesanan',
-    'sub' => 'Hanya pesanan yang sudah dibayar atau menunggu dicek',
+    'sub' => 'Pesanan dari website dan WhatsApp, termasuk yang belum dibayar',
     'actions' => '<a class="btn btn-primary" href="'.route('orders.create').'">+ Catat pesanan dari WA</a>',
 ])
 
@@ -28,6 +28,7 @@
             <label class="form-label" for="bayar">Pembayaran</label>
             <select class="form-select" id="bayar" name="bayar">
                 <option value="semua" @selected($payment === 'semua')>Semua</option>
+                <option value="belum" @selected($payment === 'belum')>Menunggu pembayaran</option>
                 <option value="cek" @selected($payment === 'cek')>Perlu dicek</option>
                 <option value="lunas" @selected($payment === 'lunas')>Lunas</option>
             </select>

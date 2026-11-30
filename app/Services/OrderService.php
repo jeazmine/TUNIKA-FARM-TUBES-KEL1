@@ -80,8 +80,8 @@ class OrderService
                 'delivery_date' => $deliveryDate,
                 'status' => 'baru',
                 'payment_status' => 'belum',
-                // Pesanan yang dicatat staf langsung tampil di panel; pesanan website tampil setelah ada bukti bayar.
-                'payment_submitted_at' => $source === 'whatsapp' ? now() : null,
+                // Terisi saat pembeli mengunggah bukti bayar di website.
+                'payment_submitted_at' => null,
                 'source' => $source,
                 'notes' => $notes,
             ]);
@@ -168,7 +168,8 @@ class OrderService
     /** Staf memastikan uang sudah masuk. */
     public function verifyPayment(Order $order): void
     {
-        if ($order->isPaid() || $order->isClosed() || $order->payment_submitted_at === null) {
+        // Boleh tanpa bukti unggahan: pembeli WhatsApp membayar langsung ke contact person.
+        if ($order->isPaid() || $order->isClosed()) {
             throw ValidationException::withMessages(['status' => "Pembayaran {$order->code} tidak bisa dikonfirmasi."]);
         }
 

@@ -23,7 +23,7 @@
             @if ($order->notes) <div class="alert alert-light border mb-3">Catatan: {{ $order->notes }}</div> @endif
             @if (! $order->isPaid() && ! $order->isClosed())
                 <section class="border rounded-3 p-3 mb-3" style="background: var(--tf-sun-soft)" aria-labelledby="payHead">
-                    <h2 class="h6" id="payHead">Pembayaran perlu dicek</h2>
+                    <h2 class="h6" id="payHead">{{ $order->payment_submitted_at ? 'Pembayaran perlu dicek' : 'Belum dibayar' }}</h2>
                     @if ($order->payment_proof)
                         @php($isPdf = str_ends_with(strtolower($order->payment_proof), '.pdf'))
                         <p class="small mb-2">Bukti masuk {{ tgl($order->payment_submitted_at, 'j F Y, H.i') }}. Cocokkan nominal {{ rupiah($order->total) }} dengan mutasi rekening.</p>
@@ -33,9 +33,10 @@
                             <a href="{{ route('orders.proof', $order) }}" target="_blank" rel="noopener"><img src="{{ route('orders.proof', $order) }}" alt="Bukti transfer {{ $order->code }}" class="img-fluid rounded-3 mb-2" style="max-height: 320px"></a>
                         @endif
                     @else
-                        <p class="small mb-2">Dicatat staf tanpa bukti unggahan. Benarkan setelah uang diterima.</p>
+                        <p class="small mb-2">Belum ada bukti bayar. Pembeli belum membayar, atau membayar langsung (misalnya lewat WhatsApp). Tandai lunas setelah uang diterima.</p>
                     @endif
-                    <form method="POST" action="{{ route('orders.payment.reject', $order) }}" class="d-flex flex-wrap gap-2 align-items-start" data-confirm="Tolak bukti bayar {{ $order->code }}? Pesanan akan disembunyikan sampai pembeli mengirim ulang.">
+                    @if ($order->payment_submitted_at)
+                    <form method="POST" action="{{ route('orders.payment.reject', $order) }}" class="d-flex flex-wrap gap-2 align-items-start" data-confirm="Tolak bukti bayar {{ $order->code }}? Pesanan kembali ke Menunggu pembayaran sampai pembeli mengirim ulang.">
                         @csrf @method('PATCH')
                         <div class="flex-grow-1" style="min-width: 220px">
                             <label class="form-label small mb-1" for="reason">Alasan jika ditolak</label>
@@ -44,6 +45,7 @@
                         </div>
                         <button type="submit" class="btn btn-outline-danger align-self-end">Tolak bukti</button>
                     </form>
+                    @endif
                 </section>
             @endif
             <div class="d-flex justify-content-start">@include('partials.order-actions', ['order' => $order, 'hideDetail' => true])</div>

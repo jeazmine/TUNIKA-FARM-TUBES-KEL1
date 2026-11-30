@@ -61,7 +61,7 @@ class DashboardController extends Controller
             'expense' => $expense,
             'checkTotal' => Order::awaitingVerification()->sum('total'),
             'checkCount' => Order::awaitingVerification()->count(),
-            'newOrders' => Order::visible()->where('status', 'baru')->count(),
+            'newOrders' => Order::where('status', 'baru')->count(),
             'weeks' => $weeks,
             'bestSellers' => $bestSellers,
             'topCustomers' => $topCustomers,
@@ -72,11 +72,11 @@ class DashboardController extends Controller
 
     private function staf($products)
     {
-        $pending = Order::visible()->with('customer', 'items.product')->where('status', 'baru')->orderBy('delivery_date')->get();
+        $pending = Order::with('customer', 'items.product')->where('status', 'baru')->orderBy('delivery_date')->get();
 
-        $nextDate = Order::visible()->whereIn('status', Order::OPEN)->whereDate('delivery_date', '>=', today())->min('delivery_date');
+        $nextDate = Order::whereIn('status', Order::OPEN)->whereDate('delivery_date', '>=', today())->min('delivery_date');
         $nextDeliveries = $nextDate
-            ? Order::visible()->with('customer', 'items.product')->whereIn('status', Order::OPEN)->whereDate('delivery_date', $nextDate)->get()
+            ? Order::with('customer', 'items.product')->whereIn('status', Order::OPEN)->whereDate('delivery_date', $nextDate)->get()
             : collect();
 
         return view('dashboard.staf', [

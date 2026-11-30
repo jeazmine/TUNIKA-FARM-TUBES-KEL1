@@ -29,22 +29,24 @@
             <p class="small text-muted">{{ $expenses->total() }} catatan · total <strong class="num">{{ rupiah($total) }}</strong></p>
             <div class="table-responsive">
                 <table class="table align-middle" style="min-width: 680px">
-                    <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="text-end">Jumlah</th><th>Oleh</th><th class="text-end">Aksi</th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="text-end">Jumlah</th><th>Oleh</th>@if (auth()->user()->isPemilik())<th class="text-end">Aksi</th>@endif</tr></thead>
                     <tbody>
                         @forelse ($expenses as $e)
                             <tr>
                                 <td class="text-nowrap">{{ tgl($e->spent_at) }}</td><td>{{ $e->category }}</td><td>{{ $e->description }}</td>
                                 <td class="text-end text-nowrap">{{ rupiah($e->amount) }}</td><td>{{ $e->user?->name ?? '—' }}</td>
-                                <td><div class="d-flex gap-1 justify-content-end">
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('expenses.edit', $e) }}">Ubah</a>
-                                    <form method="POST" action="{{ route('expenses.destroy', $e) }}" data-confirm="Hapus pengeluaran &quot;{{ $e->description }}&quot;?">
-                                        @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
-                                    </form>
-                                </div></td>
+                                @if (auth()->user()->isPemilik())
+                                    <td><div class="d-flex gap-1 justify-content-end">
+                                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('expenses.edit', $e) }}">Ubah</a>
+                                        <form method="POST" action="{{ route('expenses.destroy', $e) }}" data-confirm="Hapus pengeluaran &quot;{{ $e->description }}&quot;?">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+                                        </form>
+                                    </div></td>
+                                @endif
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada pengeluaran yang cocok.</td></tr>
+                            <tr><td colspan="{{ auth()->user()->isPemilik() ? 6 : 5 }}" class="text-center text-muted py-4">Tidak ada pengeluaran yang cocok.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

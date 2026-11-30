@@ -18,7 +18,7 @@
     @if (! $order->isPaid() && ! $order->isClosed())
         <form method="POST" action="{{ route('orders.payment.verify', $order) }}" data-confirm="Pastikan uang {{ rupiah($order->total) }} dari {{ $order->customer->name }} sudah masuk rekening.">
             @csrf @method('PATCH')
-            <button type="submit" class="btn btn-sm btn-outline-primary">Benarkan pembayaran</button>
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ $order->payment_submitted_at ? 'Benarkan pembayaran' : 'Tandai lunas' }}</button>
         </form>
     @endif
 </div>
