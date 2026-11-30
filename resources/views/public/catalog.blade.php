@@ -20,10 +20,6 @@
             <p class="hero-lead">Selada keriting hijau dan pakcoy dari {{ $tableCount }} meja hidroponik Tunika Farm. Dikirim setiap Senin, Rabu, dan Jumat.</p>
             <div class="hero-actions">
                 <a class="btn btn-primary rounded-pill hero-btn" href="#pesan">Pesan Sekarang</a>
-                <a class="hero-textlink" href="{{ route('track') }}">
-                    <span class="hero-dot" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M2.5 1.2v7.6L8.7 5z"/></svg></span>
-                    Cek Status Pesanan
-                </a>
             </div>
             <a class="hero-scroll" href="#pesan">
                 <svg width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="21" rx="6.5"/><path d="M8 6v4" stroke-linecap="round"/></svg>
@@ -43,15 +39,11 @@
 
         {{-- Kolom kanan: goresan hiasan dan sorotan produk dari data asli --}}
         <div class="hero-right">
-            <svg class="hero-squiggle" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 78c18-52 78-62 72-16-5 36-52 30-38 2 14-28 54-8 100-30"/></svg>
             @if ($highlight)
                 <div class="hero-feature">
                     <h2 class="hero-feature-name">{{ $highlight->name }}</h2>
                     <div class="hero-feature-meta">{{ rupiah($highlight->price_per_kg) }}/kg · {{ $highlight->stock_kg > 0 ? 'stok '.fmt_kg($highlight->stock_kg) : 'stok habis' }}</div>
                     <p class="hero-feature-text">{{ $highlight->name }} ditanam hidroponik di Tunika Farm dan dikirim setiap Senin, Rabu, atau Jumat. Pilih jumlahnya di bawah, lalu bayar transfer langsung di website ini.</p>
-                    <a class="hero-feature-link" href="#pesan">Pesan Sekarang
-                        <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6h23M19 1l5 5-5 5"/></svg>
-                    </a>
                 </div>
             @endif
         </div>
