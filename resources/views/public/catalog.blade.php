@@ -2,15 +2,17 @@
 @section('title', 'Pesan Sayur')
 
 @section('content')
-<section class="hero hero-band mb-4">
-    <div class="motif">@include('partials.leaf', ['size' => 260, 'color' => '#FFFFFF'])</div>
-    <div class="eyebrow mb-2">Sayur hidroponik segar</div>
-    <h1 class="mb-2" style="max-width: 20ch">Pesan selada dan pakcoy langsung dari kebun Tunika Farm</h1>
-    <p class="mb-3">Untuk resto, supplier, dan broker. Pilih jumlah, isi data, lalu bayar transfer langsung di website ini.</p>
-    <div class="d-flex flex-wrap gap-2">
-        <span class="chip">Kirim Senin, Rabu, Jumat</span>
-        <span class="chip">Minimal {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh</span>
+<section class="hero hero-band mb-5">
+    <div class="hero-copy">
+        <div class="eyebrow mb-2">Sayur hidroponik segar</div>
+        <h1 class="mb-2" style="max-width: 20ch">Pesan selada dan pakcoy langsung dari kebun Tunika Farm</h1>
+        <p class="mb-3">Untuk resto, supplier, dan broker. Pilih jumlah, isi data, lalu bayar transfer langsung di website ini.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="chip">Kirim Senin, Rabu, Jumat</span>
+            <span class="chip">Minimal {{ \App\Models\Area::MIN_KG_NEAR }} kg (sampai {{ \App\Models\Area::FAR_KM }} km), {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh</span>
+        </div>
     </div>
+    <img class="hero-veg" src="{{ asset('img/sayur-hero.webp') }}" width="1000" height="746" alt="Pakcoy dan selada keriting segar dari kebun Tunika Farm" fetchpriority="high">
 </section>
 
 @if ($errors->any())
