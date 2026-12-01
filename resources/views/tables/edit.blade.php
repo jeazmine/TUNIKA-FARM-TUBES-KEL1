@@ -34,4 +34,15 @@
         </div>
     </div>
 </form>
+
+@if (auth()->user()->isPemilik())
+    <div class="card mt-3" style="max-width: 560px"><div class="card-body">
+        <h2 class="card-title">Nonaktifkan meja</h2>
+        <p class="small text-muted">Meja yang tidak dipakai disembunyikan dan tidak ikut dihitung. Hanya meja yang kosong yang bisa dinonaktifkan.</p>
+        <form method="POST" action="{{ route('tables.deactivate', $table) }}" data-confirm="Nonaktifkan {{ $table->label() }}?">
+            @csrf @method('PATCH')
+            <button class="btn btn-outline-danger" type="submit">Nonaktifkan {{ $table->label() }}</button>
+        </form>
+    </div></div>
+@endif
 @endsection

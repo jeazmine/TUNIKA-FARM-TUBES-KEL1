@@ -135,6 +135,60 @@ class MejaProduksiTest extends TestCase
         $this->assertSame(Product::forType('pakcoy')->id, $pakcoy->fresh()->product_id);
     }
 
+    public function test_pemilik_menambah_meja_dengan_nomor_melanjutkan(): void
+    {
+        $owner = User::where('role', 'pemilik')->first();
+        $pakcoy = Product::forType('pakcoy');
+
+        $this->actingAs($owner)->get(route('tables.create'))->assertOk();
+        $this->actingAs($owner)->post(route('tables.store'), ['product_id' => $pakcoy->id, 'jumlah' => 0])->assertSessionHasErrors('jumlah');
+        $this->actingAs($owner)->post(route('tables.store'), ['product_id' => $pakcoy->id, 'jumlah' => 21])->assertSessionHasErrors('jumlah');
+        $this->actingAs($owner)->post(route('tables.store'), ['jumlah' => 2])->assertSessionHasErrors('product_id');
+
+        $this->actingAs($owner)->post(route('tables.store'), ['product_id' => $pakcoy->id, 'jumlah' => 3])
+            ->assertRedirect(route('tables.index', ['sayur' => 'pakcoy']));
+        $this->assertSame(range(1, 9), ProductionTable::where('product_id', $pakcoy->id)->orderBy('number')->pluck('number')->all());
+        $this->assertSame('kosong', ProductionTable::where('product_id', $pakcoy->id)->where('number', 9)->first()->status);
+        $this->assertSame(14, ProductionTable::where('product_id', Product::forType('selada')->id)->count());
+    }
+
+    public function test_staf_tidak_bisa_menambah_atau_menonaktifkan_meja(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+        $t = $this->meja(null);
+        $before = ProductionTable::count();
+
+        $this->actingAs($staf)->get(route('tables.create'))->assertForbidden();
+        $this->actingAs($staf)->post(route('tables.store'), ['product_id' => $t->product_id, 'jumlah' => 2])->assertForbidden();
+        $this->actingAs($staf)->patch(route('tables.deactivate', $t))->assertForbidden();
+        $this->assertSame($before, ProductionTable::count());
+        $this->assertTrue($t->fresh()->is_active);
+
+        $this->actingAs($staf)->get(route('tables.index'))->assertDontSee('Tambah meja');
+        $this->actingAs($staf)->get(route('tables.edit', $t))->assertDontSee('Nonaktifkan');
+        $owner = User::where('role', 'pemilik')->first();
+        $this->actingAs($owner)->get(route('tables.index'))->assertSee('Tambah meja');
+        $this->actingAs($owner)->get(route('tables.edit', $t))->assertSee('Nonaktifkan');
+    }
+
+    public function test_pemilik_menonaktifkan_meja_kosong_saja(): void
+    {
+        $owner = User::where('role', 'pemilik')->first();
+        $kosong = $this->meja(null);
+        $tanam = ProductionTable::where('product_id', $kosong->product_id)->whereNotNull('planted_at')->first();
+
+        $this->actingAs($owner)->patch(route('tables.deactivate', $tanam))->assertSessionHasErrors('status');
+        $this->assertTrue($tanam->fresh()->is_active);
+
+        $this->actingAs($owner)->patch(route('tables.deactivate', $kosong))->assertRedirect();
+        $this->assertFalse($kosong->fresh()->is_active);
+
+        $html = $this->actingAs($owner)->get(route('tables.index'))->assertSee('Selada Keriting Hijau · 13 meja')->getContent();
+        $this->assertSame(13, substr_count($html, '<article class="meja-card"'));
+        $this->assertStringNotContainsString($kosong->label().'</h3>', $html);
+        $this->assertSame(1, preg_match('/data-count="kosong">2</', $html));
+    }
+
     public function test_pilihan_sayur_di_url_memisahkan_daftar_meja(): void
     {
         $staf = User::where('role', 'staf')->first();
