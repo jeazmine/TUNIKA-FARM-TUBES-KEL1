@@ -340,3 +340,16 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
     50% { transform: scale(var(--s, 1.08)) rotate(1.2deg); }
 }
 @media (prefers-reduced-motion: reduce) { .meja-siap .plant { animation: none; } }
+
+/* ---------- kartu meja produksi ---------- */
+.meja-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.meja-card { background: #fff; border: 1px solid var(--tf-line); border-radius: 1rem; padding: .9rem; display: flex; flex-direction: column; gap: .55rem; box-shadow: 0 1px 2px rgba(22, 32, 26, .04); }
+.meja-art { border-radius: .75rem; padding: .5rem .4rem .2rem; background: #F1EEE5; }
+.meja-card[data-state="tanam"] .meja-art { background: #EAF2E2; }
+.meja-card[data-state="siap_panen"] .meja-art { background: #DCEEDA; }
+.meja-card[data-state="kosong"] { border-style: dashed; }
+.meja-badge { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: #ECE8DD; color: var(--tf-muted); white-space: nowrap; }
+.meja-card[data-state="tanam"] .meja-badge { background: #E1EFD0; color: #2B551C; }
+.meja-card[data-state="siap_panen"] .meja-badge { background: var(--tf-green); color: #fff; }
+.meja-card .when-tanam, .meja-card .when-siap { display: none; }
+.meja-card[data-state="tanam"] .when-tanam, .meja-card[data-state="siap_panen"] .when-siap { display: block; }
