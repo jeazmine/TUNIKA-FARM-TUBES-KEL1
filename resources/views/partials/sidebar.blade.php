@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $newOrders = \App\Models\Order::where('status', 'baru')->count();
+    $newOrders = \App\Models\Order::awaitingVerification()->count();
     $menu = [
         ['dashboard', 'Dashboard', 'dashboard'],
         ['orders.index', 'Pesanan', 'orders.*'],

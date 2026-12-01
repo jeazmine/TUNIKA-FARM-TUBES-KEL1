@@ -22,21 +22,29 @@ class AreaRulesTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        \Illuminate\Support\Facades\Storage::fake('local');
         $this->selada = Product::where('name', 'Selada Keriting Hijau')->first();
         $this->pakcoy = Product::where('name', 'Pakcoy')->first();
         // Stok besar supaya yang diuji murni aturan minimal, bukan stok.
         Product::query()->update(['stock_kg' => 500]);
     }
 
+    /** Isi form lalu, jika lolos validasi, unggah bukti supaya pesanan benar-benar tersimpan. */
     private function order(?string $district, array $qty, string $landmark = 'Jl. Percobaan No. 1')
     {
-        return $this->post('/pesan', [
+        $response = $this->post('/pesan', [
             'name' => 'Warung Uji', 'whatsapp' => '081299990001',
             'area_id' => $district ? Area::where('district', $district)->value('id') : '',
             'landmark' => $landmark,
             'delivery_date' => Order::deliveryDates()[0],
             'qty' => $qty,
         ]);
+
+        if (! session()->has('pending_order')) {
+            return $response;
+        }
+
+        return $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')]);
     }
 
     public function test_5_km_pesan_9_kg_ditolak(): void
@@ -49,7 +57,7 @@ class AreaRulesTest extends TestCase
     public function test_5_km_pesan_10_kg_selada_berhasil_rp_250000(): void
     {
         $this->order('Kecamatan Dekat 2', [$this->selada->id => 10])->assertRedirect();
-        $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'baru', 'source' => 'website']);
+        $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'menunggu_verifikasi', 'source' => 'website']);
     }
 
     public function test_tepat_20_km_pesan_10_kg_berhasil(): void
@@ -130,6 +138,7 @@ class AreaRulesTest extends TestCase
 
         $this->actingAs($staf)->post('/admin/pesanan', [
             'customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 50],
+            'proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg'),
         ])->assertRedirect();
     }
 
@@ -163,7 +172,8 @@ class AreaRulesTest extends TestCase
                 'name' => "Pembeli $type", 'whatsapp' => $wa, 'area_id' => $areaId,
                 'landmark' => 'Dekat warung', 'delivery_date' => Order::deliveryDates()[0],
                 'qty' => [$this->selada->id => 10],
-            ])->assertRedirect();
+            ])->assertRedirect(route('pay.create'));
+            $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')])->assertRedirect();
 
             $this->assertSame($type, Customer::where('whatsapp', $wa)->value('type'));
         }

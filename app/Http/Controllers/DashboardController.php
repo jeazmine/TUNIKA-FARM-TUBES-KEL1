@@ -61,7 +61,6 @@ class DashboardController extends Controller
             'expense' => $expense,
             'checkTotal' => Order::awaitingVerification()->sum('total'),
             'checkCount' => Order::awaitingVerification()->count(),
-            'newOrders' => Order::where('status', 'baru')->count(),
             'weeks' => $weeks,
             'bestSellers' => $bestSellers,
             'topCustomers' => $topCustomers,
@@ -72,7 +71,7 @@ class DashboardController extends Controller
 
     private function staf($products)
     {
-        $pending = Order::with('customer', 'items.product')->where('status', 'baru')->orderBy('delivery_date')->get();
+        $pending = Order::with('customer', 'items.product')->awaitingVerification()->orderBy('delivery_date')->get();
 
         $nextDate = Order::whereIn('status', Order::OPEN)->whereDate('delivery_date', '>=', today())->min('delivery_date');
         $nextDeliveries = $nextDate
@@ -85,7 +84,6 @@ class DashboardController extends Controller
             'nextDeliveries' => $nextDeliveries,
             'readyTables' => ProductionTable::where('status', 'siap_panen')->count(),
             'totalTables' => ProductionTable::count(),
-            'checkCount' => Order::awaitingVerification()->count(),
             'products' => $products,
         ]);
     }

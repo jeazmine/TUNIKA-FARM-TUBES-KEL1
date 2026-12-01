@@ -10,23 +10,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Order extends Model
 {
     public const STATUSES = [
-        'baru' => 'Baru',
-        'dikonfirmasi' => 'Dikonfirmasi',
+        'menunggu_verifikasi' => 'Menunggu verifikasi',
+        'diproses' => 'Diproses',
         'dikirim' => 'Dikirim',
         'selesai' => 'Selesai',
         'ditolak' => 'Ditolak',
         'dibatalkan' => 'Dibatalkan',
     ];
 
-    /** Status yang dihitung sebagai penjualan (stok sudah dikurangi). */
-    public const SOLD = ['dikonfirmasi', 'dikirim', 'selesai'];
+    /** Status yang dihitung sebagai penjualan (pembayaran sudah dibenarkan). */
+    public const SOLD = ['diproses', 'dikirim', 'selesai'];
 
     /** Status yang masih perlu dikerjakan staf. */
-    public const OPEN = ['baru', 'dikonfirmasi', 'dikirim'];
+    public const OPEN = ['menunggu_verifikasi', 'diproses', 'dikirim'];
 
     protected $fillable = [
         'code', 'customer_id', 'delivery_date', 'status', 'payment_status',
-        'payment_proof', 'payment_submitted_at', 'payment_reject_note', 'paid_at', 'source', 'total', 'notes',
+        'payment_proof', 'payment_submitted_at', 'payment_reject_note', 'cancel_note', 'paid_at', 'source', 'total', 'notes',
     ];
 
     protected function casts(): array
@@ -54,16 +54,10 @@ class Order extends Model
         return $q->whereIn('status', self::SOLD);
     }
 
-    /** Belum ada bukti bayar (pembeli belum membayar, atau membayar langsung dan belum dicatat). */
-    public function scopeAwaitingPayment(Builder $q): Builder
-    {
-        return $q->where('payment_status', 'belum')->whereNull('payment_submitted_at')->whereNotIn('status', ['ditolak', 'dibatalkan']);
-    }
-
     /** Bukti bayar sudah masuk, menunggu dicek staf. */
     public function scopeAwaitingVerification(Builder $q): Builder
     {
-        return $q->where('payment_status', 'belum')->whereNotNull('payment_submitted_at')->whereNotIn('status', ['ditolak', 'dibatalkan']);
+        return $q->where('status', 'menunggu_verifikasi');
     }
 
     /** Pemasukan: lunas dan pesanannya tidak batal. */
@@ -75,12 +69,6 @@ class Order extends Model
     public function isPaid(): bool
     {
         return $this->payment_status === 'lunas';
-    }
-
-    /** Pembeli masih boleh membayar / mengirim ulang bukti. */
-    public function canBePaidOnline(): bool
-    {
-        return ! $this->isPaid() && ! $this->isClosed() && $this->payment_submitted_at === null;
     }
 
     public function statusLabel(): string
@@ -99,17 +87,22 @@ class Order extends Model
     }
 
     /**
-     * Status berikutnya yang boleh dipilih dari status sekarang.
-     * Aturan ini mencegah lompatan status yang tidak masuk akal.
+     * Langkah pengiriman setelah pembayaran dibenarkan.
+     * Verifikasi, tolak, dan batalkan punya aksi sendiri karena butuh alasan atau mengubah stok.
      */
     public function allowedNextStatuses(): array
     {
         return match ($this->status) {
-            'baru' => ['dikonfirmasi', 'ditolak'],
-            'dikonfirmasi' => ['dikirim', 'dibatalkan'],
+            'diproses' => ['dikirim'],
             'dikirim' => ['selesai'],
             default => [],
         };
+    }
+
+    /** Alasan ditolak atau dibatalkan, untuk ditampilkan ke staf dan pembeli. */
+    public function closeReason(): ?string
+    {
+        return $this->status === 'ditolak' ? $this->payment_reject_note : ($this->status === 'dibatalkan' ? $this->cancel_note : null);
     }
 
     public static function nextCode(): string

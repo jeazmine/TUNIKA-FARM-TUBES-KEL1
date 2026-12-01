@@ -1,24 +1,16 @@
-{{-- Tombol aksi sesuai status pesanan --}}
-<div class="d-flex flex-wrap gap-1 justify-content-end">
-    @if (!($hideDetail ?? false))
-        <a class="btn btn-sm btn-outline-secondary" href="{{ route('orders.show', $order) }}">Detail</a>
-    @endif
-    @foreach ($order->allowedNextStatuses() as $next)
-        @php
-            $label = ['dikonfirmasi' => 'Konfirmasi', 'ditolak' => 'Tolak', 'dikirim' => 'Kirim', 'dibatalkan' => 'Batalkan', 'selesai' => 'Selesai'][$next];
-            $danger = in_array($next, ['ditolak', 'dibatalkan']);
-            $confirm = $next === 'ditolak' ? "Tolak pesanan {$order->code}?" : ($next === 'dibatalkan' ? "Batalkan {$order->code}? Stok akan dikembalikan." : null);
-        @endphp
-        <form method="POST" action="{{ route('orders.status', $order) }}" @if($confirm) data-confirm="{{ $confirm }}" @endif>
+{{-- Satu tombol utama sesuai status + Detail. Tolak dan batalkan ada di halaman detail. --}}
+<div class="order-actions">
+    @if ($order->status === 'menunggu_verifikasi')
+        <a class="btn btn-sm btn-primary btn-act" href="{{ route('orders.show', $order) }}#verifikasi">Verifikasi</a>
+    @elseif (in_array($order->status, ['diproses', 'dikirim']))
+        @php($next = $order->status === 'diproses' ? 'dikirim' : 'selesai')
+        <form method="POST" action="{{ route('orders.status', $order) }}">
             @csrf @method('PATCH')
             <input type="hidden" name="status" value="{{ $next }}">
-            <button type="submit" class="btn btn-sm {{ $danger ? 'btn-outline-danger' : 'btn-primary' }}">{{ $label }}</button>
+            <button type="submit" class="btn btn-sm btn-primary btn-act">{{ $next === 'dikirim' ? 'Kirim' : 'Selesai' }}</button>
         </form>
-    @endforeach
-    @if (! $order->isPaid() && ! $order->isClosed())
-        <form method="POST" action="{{ route('orders.payment.verify', $order) }}" data-confirm="Pastikan uang {{ rupiah($order->total) }} dari {{ $order->customer->name }} sudah masuk rekening.">
-            @csrf @method('PATCH')
-            <button type="submit" class="btn btn-sm btn-outline-primary">{{ $order->payment_submitted_at ? 'Benarkan pembayaran' : 'Tandai lunas' }}</button>
-        </form>
+    @endif
+    @if (!($hideDetail ?? false))
+        <a class="btn btn-sm btn-outline-secondary btn-act" href="{{ route('orders.show', $order) }}">Detail</a>
     @endif
 </div>

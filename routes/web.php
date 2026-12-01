@@ -22,8 +22,9 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [CatalogController::class, 'index'])->name('catalog');
 Route::post('/pesan', [CatalogController::class, 'store'])->middleware('throttle:public-order')->name('catalog.order');
+Route::get('/bayar', [PaymentController::class, 'create'])->name('pay.create');
+Route::post('/bayar', [PaymentController::class, 'store'])->middleware('throttle:public-order')->name('pay.store');
 Route::get('/bayar/{code}', [PaymentController::class, 'show'])->name('pay.show');
-Route::post('/bayar/{code}', [PaymentController::class, 'store'])->middleware('throttle:public-order')->name('pay.proof');
 Route::get('/cek-pesanan', [TrackOrderController::class, 'index'])->name('track');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'check'])->middleware('throttle:track-order')->name('track.check');
 
@@ -50,6 +51,7 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::get('/pesanan/{order}/bukti', [OrderController::class, 'proof'])->name('orders.proof');
     Route::patch('/pesanan/{order}/pembayaran', [OrderController::class, 'verifyPayment'])->name('orders.payment.verify');
     Route::patch('/pesanan/{order}/pembayaran/tolak', [OrderController::class, 'rejectPayment'])->name('orders.payment.reject');
+    Route::patch('/pesanan/{order}/batal', [OrderController::class, 'cancel'])->name('orders.cancel');
 
     Route::get('/jadwal-kirim', [DeliveryScheduleController::class, 'index'])->name('schedule.index');
 
