@@ -81,9 +81,6 @@ class PaymentController extends Controller
 
             $order = DB::transaction(function () use ($orders, $pending, $area, $items, $request) {
                 $customer = Customer::firstOrNew(['whatsapp' => $pending['whatsapp']]);
-                if (! $customer->exists) {
-                    $customer->type = 'Lainnya';
-                }
                 $customer->fill([
                     'name' => $pending['name'],
                     'address' => "{$pending['landmark']}, {$area->district}, {$area->city}",

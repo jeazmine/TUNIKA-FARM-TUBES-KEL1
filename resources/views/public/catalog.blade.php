@@ -110,7 +110,7 @@
                             <div class="d-flex flex-column gap-3">
                                 <div>
                                     <label class="form-label" for="name">Nama pemesan</label>
-                                    <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Resto Sari Rasa" autocomplete="organization">
+                                    <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" placeholder="Nama kamu atau nama usaha" autocomplete="organization">
                                     @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
                                 <div>

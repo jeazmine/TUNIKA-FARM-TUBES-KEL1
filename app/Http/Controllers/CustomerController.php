@@ -27,7 +27,7 @@ class CustomerController extends Controller
 
     public function create()
     {
-        return view('customers.form', ['customer' => new Customer, 'types' => Customer::TYPES, 'areas' => $this->areas()]);
+        return view('customers.form', ['customer' => new Customer, 'areas' => $this->areas()]);
     }
 
     public function store(Request $request)
@@ -40,7 +40,7 @@ class CustomerController extends Controller
 
     public function edit(Customer $customer)
     {
-        return view('customers.form', ['customer' => $customer, 'types' => Customer::TYPES, 'areas' => $this->areas()]);
+        return view('customers.form', ['customer' => $customer, 'areas' => $this->areas()]);
     }
 
     public function update(Request $request, Customer $customer)
@@ -73,7 +73,6 @@ class CustomerController extends Controller
 
         return $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],
-            'type' => ['required', Rule::in(Customer::TYPES)],
             'whatsapp' => ['required', 'regex:/^08\d{8,11}$/', Rule::unique('customers')->ignore($customer)],
             'area_id' => ['required', 'exists:areas,id'],
             'address' => ['required', 'string', 'min:8', 'max:255'],

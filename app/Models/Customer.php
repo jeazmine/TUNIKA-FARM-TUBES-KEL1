@@ -8,9 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
-    public const TYPES = ['Resto', 'Supplier', 'Broker', 'Lainnya'];
-
-    protected $fillable = ['name', 'type', 'whatsapp', 'address', 'area_id'];
+    protected $fillable = ['name', 'whatsapp', 'address', 'area_id'];
 
     public function area(): BelongsTo
     {

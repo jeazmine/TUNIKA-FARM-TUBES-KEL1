@@ -71,7 +71,7 @@
             <div class="border-top pt-3">
                 <div class="eyebrow mb-2">Pelanggan teratas</div>
                 @forelse ($topCustomers as $row)
-                    <div class="d-flex justify-content-between py-1"><span>{{ $row->customer->name }} <span class="text-muted small">· {{ $row->customer->type }}</span></span><strong class="num">{{ rupiah($row->spent) }}</strong></div>
+                    <div class="d-flex justify-content-between py-1"><span>{{ $row->customer->name }}</span><strong class="num">{{ rupiah($row->spent) }}</strong></div>
                 @empty
                     <p class="text-muted small mb-0">Belum ada data.</p>
                 @endforelse

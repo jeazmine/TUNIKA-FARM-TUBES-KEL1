@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
             ['Pak Dedi', 'Broker', '081234567803', 'Jl. Kenanga No. 7'],
             ['Kedai Daun', 'Resto', '081234567804', 'Jl. Sudirman No. 45'],
             ['Toko Sayur Bu Ani', 'Supplier', '081234567805', 'Jl. Melati No. 3'],
-        ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'type' => $c[1], 'whatsapp' => $c[2], 'address' => $c[3], 'area_id' => $areas[$i % $areas->count()]->id]));
+        ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'whatsapp' => $c[2], 'address' => $c[3], 'area_id' => $areas[$i % $areas->count()]->id]));
 
         // 14 meja produksi: 7 siap panen, 3 tanam, 2 semai, 2 kosong
         $layout = [

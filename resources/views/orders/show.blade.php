@@ -14,7 +14,7 @@
                 @include('partials.status', ['order' => $order])
             </div>
             <dl class="info-grid mb-0">
-                <div><dt>Nama</dt><dd>{{ $order->customer->name }} · {{ $order->customer->type }}</dd></div>
+                <div><dt>Nama</dt><dd>{{ $order->customer->name }}</dd></div>
                 <div><dt>WhatsApp</dt><dd class="num">{{ $order->customer->whatsapp }}</dd></div>
                 <div><dt>Tanggal kirim</dt><dd>{{ tgl($order->delivery_date, 'l, j F Y') }}</dd></div>
                 @if ($order->paid_at) <div><dt>Dibayar</dt><dd>{{ tgl($order->paid_at, 'j F Y') }}</dd></div> @endif

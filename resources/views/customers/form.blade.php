@@ -14,14 +14,6 @@
         </div>
         <div class="row g-3">
             <div class="col-sm-6">
-                <label class="form-label" for="type">Jenis</label>
-                <select class="form-select @error('type') is-invalid @enderror" id="type" name="type">
-                    <option value="">Pilih…</option>
-                    @foreach ($types as $t)<option value="{{ $t }}" @selected(old('type', $customer->type) === $t)>{{ $t }}</option>@endforeach
-                </select>
-                @error('type') <div class="invalid-feedback">{{ $message }}</div> @enderror
-            </div>
-            <div class="col-sm-6">
                 <label class="form-label" for="whatsapp">WhatsApp</label>
                 <input class="form-control @error('whatsapp') is-invalid @enderror" id="whatsapp" name="whatsapp" inputmode="tel" value="{{ old('whatsapp', $customer->whatsapp) }}" placeholder="08xxxxxxxxxx">
                 @error('whatsapp') <div class="invalid-feedback">{{ $message }}</div> @enderror
