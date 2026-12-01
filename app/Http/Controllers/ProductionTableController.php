@@ -31,7 +31,7 @@ class ProductionTableController extends Controller
     public function update(Request $request, ProductionTable $table)
     {
         $data = $request->validate([
-            'status' => ['required', Rule::in(array_keys(ProductionTable::STATUSES))],
+            'status' => ['required', Rule::in(['kosong', 'tanam'])],
             'product_id' => ['exclude_if:status,kosong', 'required', 'exists:products,id'],
             'planted_at' => ['exclude_if:status,kosong', 'required', 'date', 'before_or_equal:today'],
         ]);

@@ -11,7 +11,7 @@
             <div class="card-body d-flex flex-column gap-3">
                 <h2 class="card-title mb-0">Catat panen</h2>
                 @if ($readyTables->isEmpty())
-                    <div class="alert alert-warning mb-0">Belum ada meja berstatus siap panen. Ubah status meja di menu <a href="{{ route('tables.index') }}">Meja Produksi</a>.</div>
+                    <div class="alert alert-warning mb-0">Belum ada meja siap panen (umur tanaman minimal 45 hari). Lihat umur tanaman di menu <a href="{{ route('tables.index') }}">Meja Produksi</a>.</div>
                 @else
                     <div>
                         <label class="form-label" for="production_table_id">Meja</label>

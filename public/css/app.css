@@ -242,7 +242,6 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6 { font-weight: 800; letter-spac
 .table-card { border-radius: .75rem; padding: 1rem; min-height: 150px; display: flex; flex-direction: column; gap: .3rem; height: 100%; }
 .table-card.siap_panen { background: var(--tf-green); color: #fff; }
 .table-card.tanam { background: var(--tf-grow); }
-.table-card.semai { background: var(--tf-seed); }
 .table-card.kosong { background: #fff; border: 1px dashed #CFC8B6; color: var(--tf-muted); }
 .table-card .actions { margin-top: auto; display: flex; gap: .4rem; flex-wrap: wrap; }
 .table-card .btn { background: rgba(255, 255, 255, .9); border: 0; color: var(--tf-ink); }
