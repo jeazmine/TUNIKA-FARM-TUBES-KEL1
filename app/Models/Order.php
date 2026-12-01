@@ -25,7 +25,7 @@ class Order extends Model
     public const OPEN = ['menunggu_verifikasi', 'diproses', 'dikirim'];
 
     protected $fillable = [
-        'code', 'customer_id', 'delivery_date', 'status', 'payment_status',
+        'code', 'track_token', 'customer_id', 'delivery_date', 'status', 'payment_status',
         'payment_proof', 'payment_submitted_at', 'payment_reject_note', 'cancel_note', 'paid_at', 'source', 'total', 'notes',
     ];
 
@@ -37,6 +37,41 @@ class Order extends Model
             'payment_submitted_at' => 'datetime',
             'total' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            $order->track_token ??= \Illuminate\Support\Str::random(32);
+        });
+    }
+
+    /** Link status publik untuk pembeli (memakai APP_URL). */
+    public function statusUrl(): string
+    {
+        return url('/pesanan/'.$this->track_token);
+    }
+
+    /** Link wa.me berisi pesan sesuai status, atau null jika status itu tidak punya template. */
+    public function whatsappUrl(): ?string
+    {
+        $template = config('tunika.wa_templates.'.$this->status);
+        if (! $template || ! $this->customer) {
+            return null;
+        }
+
+        $message = strtr($template, [
+            '{nama}' => $this->customer->name,
+            '{kode}' => $this->code,
+            '{tanggal_kirim}' => tgl($this->delivery_date, 'l, j F Y'),
+            '{link}' => $this->statusUrl(),
+            '{alasan}' => (string) $this->payment_reject_note,
+        ]);
+
+        $number = preg_replace('/\D/', '', (string) $this->customer->whatsapp);
+        $number = '62'.ltrim($number, '0');
+
+        return 'https://wa.me/'.$number.'?text='.rawurlencode($message);
     }
 
     public function customer(): BelongsTo

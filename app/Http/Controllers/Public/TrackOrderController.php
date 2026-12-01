@@ -39,8 +39,20 @@ class TrackOrderController extends Controller
             return back()->withInput()->withErrors(['code' => 'Pesanan tidak ditemukan. Periksa kode dan nomor WhatsApp.']);
         }
 
-        PaymentController::allow($order->code);
-
         return view('public.track', ['order' => $order, 'code' => $data['code']]);
+    }
+
+    /** Lupa kode: cukup nomor WhatsApp. Hanya kode, tanggal kirim, total, dan status yang ditampilkan. */
+    public function forgot(Request $request)
+    {
+        $request->merge(['forgot_wa' => Customer::normalizeWhatsapp($request->input('forgot_wa'))]);
+        $data = $request->validate([
+            'forgot_wa' => ['required', 'regex:/^08\d{8,11}$/'],
+        ], ['forgot_wa.regex' => 'Nomor WhatsApp harus diawali 08 dan berisi 10–13 angka.', 'forgot_wa.required' => 'Isi nomor WhatsApp yang kamu pakai saat memesan.']);
+
+        $found = Order::whereHas('customer', fn ($q) => $q->where('whatsapp', $data['forgot_wa']))
+            ->latest('id')->limit(20)->get(['id', 'code', 'delivery_date', 'total', 'status']);
+
+        return view('public.track', ['order' => null, 'code' => null, 'found' => $found]);
     }
 }
