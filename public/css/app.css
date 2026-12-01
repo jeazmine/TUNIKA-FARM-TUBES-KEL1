@@ -290,3 +290,44 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
 .info-grid dd { margin: 0; }
 @media (max-width: 575.98px) { .info-grid { grid-template-columns: 1fr; } }
 .order-buyer { min-width: 10.5rem; white-space: nowrap; }
+
+/* ---------- struk pesanan + animasi printer ---------- */
+.receipt-page { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+.printer-wrap { width: 100%; max-width: 380px; }
+.printer { position: relative; z-index: 2; height: 46px; border-radius: 14px; background: var(--tf-nav); display: flex; align-items: center; justify-content: space-between; padding: 0 1.1rem; box-shadow: 0 8px 18px -8px rgba(5, 43, 56, .55); }
+.printer-name { color: #CFE3E8; font-size: .7rem; font-weight: 700; letter-spacing: .18em; }
+.printer-led { width: 10px; height: 10px; border-radius: 50%; background: #7BD389; box-shadow: 0 0 8px #7BD389; animation: tfBlink .4s steps(2, jump-none) 7; }
+.printer-slot { position: relative; z-index: 2; height: 6px; margin: -1px 14px 0; background: #02161d; border-radius: 0 0 4px 4px; }
+.receipt-clip { overflow: hidden; margin: -6px 12px 0; padding-bottom: 14px; }
+.receipt { position: relative; background: #fff; padding: 1.1rem 1.1rem 1.2rem; font-size: .9rem; animation: tfPrint 2.6s linear both; }
+.receipt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; background: linear-gradient(135deg, #fff 5px, transparent 0) 0 0 / 10px 10px, linear-gradient(-135deg, #fff 5px, transparent 0) 0 0 / 10px 10px; }
+.receipt-head { display: flex; align-items: center; gap: .7rem; padding-bottom: .8rem; }
+.receipt-head img { display: block; height: 48px; width: auto; }
+.receipt-sec { border-top: 1px dashed #B9B3A3; padding: .8rem 0; }
+.receipt-small { font-size: .78rem; color: var(--tf-muted); }
+.receipt-code { font-size: 2rem; font-weight: 800; letter-spacing: .04em; line-height: 1.2; margin: .1rem 0 .5rem; }
+.receipt-rows > div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
+.receipt-rows > div > span:first-child { color: var(--tf-muted); }
+.receipt-rows > div > span:last-child { text-align: right; }
+.receipt-item { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
+.receipt-total { display: flex; justify-content: space-between; border-top: 1px solid #16201A; margin-top: .5rem; padding-top: .5rem; font-weight: 800; font-size: 1.05rem; }
+.receipt-after { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: .75rem; opacity: 0; animation: tfAfter .5s ease 2.7s both; }
+.receipt-links { display: flex; gap: .6rem; }
+.receipt-links .btn { flex: 1; }
+@media (max-width: 575.98px) { .receipt-links { flex-direction: column; } }
+@keyframes tfPrint {
+    0% { transform: translateY(-102%); }
+    16% { transform: translateY(-82%); }
+    26% { transform: translateY(-80%); }
+    40% { transform: translateY(-52%); }
+    50% { transform: translateY(-50%); }
+    66% { transform: translateY(-22%); }
+    76% { transform: translateY(-20%); }
+    100% { transform: translateY(0); }
+}
+@keyframes tfBlink { 0% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes tfAfter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .receipt, .receipt-after, .printer-led { animation: none; }
+    .receipt-after { opacity: 1; }
+}

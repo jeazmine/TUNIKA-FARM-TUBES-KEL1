@@ -212,4 +212,21 @@ class PaymentFlowTest extends TestCase
         $this->assertStringContainsString('Pesanan perlu diverifikasi', $dash);
         $this->assertStringNotContainsString('Bukti bayar perlu dicek', $dash);
     }
+
+    public function test_struk_hanya_untuk_pembuat_pesanan_dan_memuat_rincian(): void
+    {
+        $order = $this->placeOrder();
+
+        $this->get(route('pay.show', $order->code))->assertOk()
+            ->assertSee('id="struk"', false)->assertSee('STRUK PESANAN')->assertSee($order->code)
+            ->assertSee('0812****0001')->assertSee('Rp 250.000')->assertSee('Salin kode')->assertSee('Cetak pesanan')
+            ->assertSee('Penting:')->assertSee(route('order.status', $order->track_token), false)
+            ->assertDontSee('qrcode', false);
+
+        // sesi lain (pembeli lain) tidak boleh membuka struk
+        $this->flushSession();
+        $this->get(route('pay.show', $order->code))->assertNotFound();
+        $this->get(route('order.status', $order->track_token))->assertOk();
+        $this->assertFileExists(public_path('js/html-to-image.min.js'));
+    }
 }
