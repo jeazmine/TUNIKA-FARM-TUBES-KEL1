@@ -105,4 +105,29 @@ class MejaProduksiTest extends TestCase
             $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id])->assertSessionHasErrors('product_id');
         }
     }
+
+    public function test_gambar_meja_punya_24_tanaman_sesuai_sayur_dan_umur(): void
+    {
+        $selada = Product::where('name', 'like', 'Selada%')->first();
+        $pakcoy = Product::where('name', 'Pakcoy')->first();
+        $t = $this->meja(20);
+        $t->update(['product_id' => $selada->id]);
+
+        $html = \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $t->fresh()]);
+        $this->assertSame(24, substr_count($html, 'class="plant"'));
+        $this->assertSame(24, preg_match_all('/data-urut="\d+"/', $html));
+        $this->assertStringContainsString('viewBox="0 0 300 175"', $html);
+        $this->assertStringContainsString('--s: '.round(0.22 + 0.7 * 20 / 45, 3), $html);
+        $this->assertStringContainsString('<circle', $html);
+        $this->assertStringNotContainsString('meja-siap', $html);
+
+        $t->update(['product_id' => $pakcoy->id, 'planted_at' => today()->subDays(46)]);
+        $html = \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $t->fresh()]);
+        $this->assertStringContainsString('meja-siap', $html);
+        $this->assertStringContainsString('--s: 1.08', $html);
+        $this->assertStringNotContainsString('<circle', $html);
+
+        $kosong = $this->meja(null);
+        $this->assertStringNotContainsString('class="plant"', \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $kosong]));
+    }
 }
