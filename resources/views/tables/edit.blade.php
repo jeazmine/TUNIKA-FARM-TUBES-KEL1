@@ -10,11 +10,12 @@
         <div>
             <label class="form-label" for="status">Status</label>
             <select class="form-select @error('status') is-invalid @enderror" id="status" name="status">
-                @foreach (\App\Models\ProductionTable::STATUSES as $key => $label)
-                    <option value="{{ $key }}" @selected(old('status', $table->status) === $key)>{{ $label }}</option>
+                @foreach (['kosong' => 'Kosong', 'tanam' => 'Tanam'] as $key => $label)
+                    <option value="{{ $key }}" @selected(old('status', $table->status === 'kosong' ? 'kosong' : 'tanam') === $key)>{{ $label }}</option>
                 @endforeach
             </select>
             @error('status') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            <div class="form-text">Status Siap panen terjadi otomatis setelah {{ \App\Models\ProductionTable::UMUR_PANEN_HARI }} hari.</div>
         </div>
         <div>
             <label class="form-label" for="product_id">Sayur</label>
@@ -27,10 +28,10 @@
             @error('product_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
         <div>
-            <label class="form-label" for="planted_at">Tanggal tanam</label>
+            <label class="form-label" for="planted_at">Tanggal mulai tanam</label>
             <input class="form-control @error('planted_at') is-invalid @enderror" type="date" id="planted_at" name="planted_at" max="{{ today()->toDateString() }}" value="{{ old('planted_at', $table->planted_at?->toDateString()) }}">
             @error('planted_at') <div class="invalid-feedback">{{ $message }}</div> @enderror
-            <div class="form-text">Untuk status Kosong, sayur dan tanggal tanam diabaikan.</div>
+            <div class="form-text">Hari pertama biji ditanam. Sayur siap panen {{ \App\Models\ProductionTable::UMUR_PANEN_HARI }} hari setelahnya. Untuk status Kosong, sayur dan tanggal diabaikan.</div>
         </div>
         <div class="d-flex gap-2">
             <button class="btn btn-primary" type="submit">Simpan</button>
