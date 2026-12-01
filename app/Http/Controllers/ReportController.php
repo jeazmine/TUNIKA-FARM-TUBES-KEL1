@@ -59,13 +59,13 @@ class ReportController extends Controller
         $to = Carbon::parse($request->query('sampai', today()))->endOfDay();
 
         $incomeRows = Order::paid()->with('customer')
-            ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()])->get()
+            ->whereDate('paid_at', '>=', $from->toDateString())->whereDate('paid_at', '<=', $to->toDateString())->get()
             ->map(fn ($o) => [
                 'date' => $o->paid_at, 'type' => 'Pemasukan', 'category' => 'Penjualan',
                 'description' => "{$o->code} · {$o->customer->name}", 'amount' => $o->total,
             ]);
 
-        $expenseRows = Expense::whereBetween('spent_at', [$from->toDateString(), $to->toDateString()])->get()
+        $expenseRows = Expense::whereDate('spent_at', '>=', $from->toDateString())->whereDate('spent_at', '<=', $to->toDateString())->get()
             ->map(fn ($e) => [
                 'date' => $e->spent_at, 'type' => 'Pengeluaran', 'category' => $e->category,
                 'description' => $e->description, 'amount' => $e->amount,
