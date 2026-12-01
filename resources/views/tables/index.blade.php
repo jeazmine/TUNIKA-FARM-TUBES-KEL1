@@ -36,6 +36,14 @@
         </div>
     </div>
 
+    @if (app()->environment('local'))
+        <div class="meja-sim" id="mejaSim">
+            <label for="simDays" class="fw-semibold">Simulasi waktu: maju <output id="simOut">0</output> hari</label>
+            <input type="range" class="form-range" id="simDays" min="0" max="{{ $umur }}" step="1" value="0">
+            <span class="small text-muted">Hanya mengubah tampilan di browser ini, tidak menyimpan apa pun. Mode demo (APP_ENV=local).</span>
+        </div>
+    @endif
+
     <div class="meja-grid" id="mejaGrid">
         @foreach ($tables as $table)
             @php
@@ -85,3 +93,45 @@
     <p class="small text-muted mt-3 mb-0">Estimasi stok = jumlah meja siap panen × rata-rata {{ $kg }} kg. Setelah panen, isi bobot asli di Input Panen supaya stok tidak lagi berupa perkiraan.</p>
 </div></div>
 @endsection
+
+@if (app()->environment('local'))
+@push('scripts')
+<script>
+    // Simulasi: umur tiap meja = umur asli + N hari. Hanya tampilan; tidak ada yang dikirim ke server.
+    (function () {
+        const UMUR = {{ $umur }}, KG = {{ $kg }};
+        const slider = document.getElementById('simDays'), out = document.getElementById('simOut');
+        const names = { tanam: 'Tanam', siap_panen: 'Siap panen' };
+        const cards = [...document.querySelectorAll('.meja-card')].filter(c => c.dataset.age !== '');
+        const scale = age => age >= UMUR ? 1.08 : +(0.22 + 0.7 * age / UMUR).toFixed(3);
+
+        function apply(n) {
+            out.textContent = n;
+            const counts = { kosong: document.querySelectorAll('.meja-card[data-state=kosong]').length, tanam: 0, siap_panen: 0 };
+            cards.forEach(c => {
+                const age = parseInt(c.dataset.age, 10) + n;
+                const state = age >= UMUR ? 'siap_panen' : 'tanam';
+                counts[state]++;
+                c.dataset.state = state;
+                c.querySelector('[data-badge]').textContent = names[state];
+                const svg = c.querySelector('.meja-svg');
+                svg.style.setProperty('--s', scale(age));
+                svg.classList.toggle('meja-siap', state === 'siap_panen' && !svg.classList.contains('meja-anim-tanam') && !svg.classList.contains('meja-anim-panen'));
+                c.querySelectorAll('[data-age-text]').forEach(e => e.textContent = age);
+                const shown = Math.min(age, UMUR);
+                const bar = c.querySelector('[data-progress]');
+                if (bar) { bar.style.width = Math.round(shown / UMUR * 100) + '%'; bar.parentElement.setAttribute('aria-valuenow', shown); }
+                const txt = c.querySelector('[data-progress-text]');
+                if (txt) txt.textContent = shown + '/' + UMUR;
+            });
+            // kartu kosong dikeluarkan dari hitungan tanam: counts.kosong dihitung sebelum perubahan di atas
+            document.querySelector('[data-count=kosong]').textContent = counts.kosong;
+            document.querySelector('[data-count=tanam]').textContent = counts.tanam;
+            document.querySelector('[data-count=siap_panen]').textContent = counts.siap_panen;
+            document.querySelector('[data-estimate]').textContent = counts.siap_panen * KG;
+        }
+        slider.addEventListener('input', () => apply(parseInt(slider.value, 10)));
+    })();
+</script>
+@endpush
+@endif

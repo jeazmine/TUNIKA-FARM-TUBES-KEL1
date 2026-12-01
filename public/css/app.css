@@ -363,3 +363,7 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
     .meja-anim-tanam .plant { animation: none; transform: scale(var(--s, 1)); }
     .meja-anim-panen .plant { animation: none; transform: scale(0); }
 }
+
+/* ---------- simulasi waktu (hanya APP_ENV=local) ---------- */
+.meja-sim { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; margin-bottom: 1rem; background: #FFF6DC; border: 1px dashed #D9B84F; border-radius: .75rem; }
+.meja-sim .form-range { flex: 1 1 220px; min-width: 180px; }
