@@ -43,6 +43,12 @@ class Product extends Model
         return stripos($this->name, 'pakcoy') !== false ? 'pakcoy' : 'selada';
     }
 
+    /** Produk untuk kunci sayur di URL: 'selada' atau 'pakcoy'. */
+    public static function forType(string $type): ?self
+    {
+        return static::where('name', 'like', $type === 'pakcoy' ? '%pakcoy%' : 'Selada%')->orderBy('id')->first();
+    }
+
     /** Nama pendek untuk label meja: "Selada" atau "Pakcoy". */
     public function shortName(): string
     {

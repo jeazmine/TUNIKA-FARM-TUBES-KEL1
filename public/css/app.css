@@ -367,3 +367,11 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
 /* ---------- simulasi waktu (hanya APP_ENV=local) ---------- */
 .meja-sim { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; margin-bottom: 1rem; background: #FFF6DC; border: 1px dashed #D9B84F; border-radius: .75rem; }
 .meja-sim .form-range { flex: 1 1 220px; min-width: 180px; }
+
+/* ---------- pemilih sayur (segmented control) ---------- */
+.seg { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: #fff; border: 1px solid var(--tf-line); border-radius: .75rem; }
+.seg-btn { padding: .5rem 1rem; border-radius: .55rem; font-weight: 600; font-size: .95rem; color: var(--tf-muted); text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+.seg-btn:hover { background: #F1EEE5; color: var(--tf-ink, #16201A); }
+.seg-btn.active { background: var(--tf-green); color: #fff; }
+.seg-btn:focus-visible { outline: 2px solid var(--tf-green); outline-offset: 2px; }
+@media (max-width: 575.98px) { .seg { display: flex; } .seg-btn { flex: 1 1 100%; text-align: center; } }

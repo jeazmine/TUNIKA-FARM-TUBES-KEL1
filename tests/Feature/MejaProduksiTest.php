@@ -21,9 +21,8 @@ class MejaProduksiTest extends TestCase
 
     private function meja(?int $age): ProductionTable
     {
-        $t = ProductionTable::query()->empty()->first() ?? ProductionTable::first();
+        $t = ProductionTable::query()->where('product_id', Product::forType('selada')->id)->orderBy('number')->first();
         $t->forceFill([
-            'product_id' => $age === null ? null : Product::first()->id,
             'planted_at' => $age === null ? null : today()->subDays($age),
         ])->save();
 
@@ -51,13 +50,23 @@ class MejaProduksiTest extends TestCase
         $this->assertSame(today()->addDays(35)->toDateString(), $m->harvestDate()->toDateString());
     }
 
-    public function test_seeder_meja_5_siap_6_tanam_3_kosong_tanpa_kata_semai(): void
+    public function test_seeder_14_meja_selada_dan_6_meja_pakcoy(): void
     {
-        $this->assertSame(14, ProductionTable::count());
-        $statuses = ProductionTable::all()->countBy('status');
-        $this->assertSame(5, $statuses['siap_panen']);
-        $this->assertSame(6, $statuses['tanam']);
-        $this->assertSame(3, $statuses['kosong']);
+        $selada = ProductionTable::where('product_id', Product::forType('selada')->id)->get();
+        $pakcoy = ProductionTable::where('product_id', Product::forType('pakcoy')->id)->get();
+        $this->assertSame(range(1, 14), $selada->pluck('number')->sort()->values()->all());
+        $this->assertSame(range(1, 6), $pakcoy->pluck('number')->sort()->values()->all());
+
+        $s = $selada->countBy('status');
+        $this->assertSame([5, 7, 2], [$s['siap_panen'], $s['tanam'], $s['kosong']]);
+        $this->assertTrue($selada->where('status', 'siap_panen')->every(fn ($t) => $t->ageInDays() >= 46 && $t->ageInDays() <= 50));
+        $p = $pakcoy->countBy('status');
+        $this->assertSame([2, 4], [$p['tanam'], $p['kosong']]);
+        $this->assertTrue($pakcoy->where('status', 'tanam')->every(fn ($t) => $t->ageInDays() >= 5 && $t->ageInDays() <= 20));
+
+        // dijalankan ulang tidak menggandakan meja
+        $this->seed(\Database\Seeders\ProductionTableSeeder::class);
+        $this->assertSame(20, ProductionTable::count());
         $this->assertSame(['kosong', 'tanam', 'siap_panen'], array_keys(ProductionTable::STATUSES));
     }
 
@@ -93,17 +102,65 @@ class MejaProduksiTest extends TestCase
             $user = User::where('role', $role)->first();
             $t = $this->meja(null);
 
-            $this->actingAs($user)->post(route('tables.plant', $t), [])->assertSessionHasErrors('product_id');
-            $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id])
-                ->assertRedirect(route('tables.index'))->assertSessionHas('baru_ditanam', $t->id);
+            $this->actingAs($user)->post(route('tables.plant', $t), [])
+                ->assertRedirect(route('tables.index', ['sayur' => 'selada']))->assertSessionHas('baru_ditanam', $t->id);
 
             $t->refresh();
             $this->assertSame(today()->toDateString(), $t->planted_at->toDateString());
             $this->assertSame('tanam', $t->status);
 
             // meja yang sudah ditanami tidak bisa ditimpa lewat tombol cepat
-            $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id])->assertSessionHasErrors('product_id');
+            $this->actingAs($user)->post(route('tables.plant', $t), [])->assertSessionHasErrors('product_id');
         }
+    }
+
+    public function test_meja_pakcoy_tidak_bisa_ditanami_selada(): void
+    {
+        $selada = Product::forType('selada');
+        $pakcoy = ProductionTable::where('product_id', Product::forType('pakcoy')->id)->empty()->first();
+
+        foreach (['staf', 'pemilik'] as $role) {
+            $user = User::where('role', $role)->first();
+            $this->actingAs($user)->post(route('tables.plant', $pakcoy), ['product_id' => $selada->id])->assertSessionHasErrors('product_id');
+            $this->actingAs($user)->put(route('tables.update', $pakcoy), ['status' => 'tanam', 'product_id' => $selada->id, 'planted_at' => today()->toDateString()])
+                ->assertSessionHasErrors('product_id');
+            $this->assertSame('kosong', $pakcoy->fresh()->status);
+            $this->assertNull($pakcoy->fresh()->planted_at);
+        }
+
+        // tanpa memilih sayur, meja pakcoy otomatis ditanami pakcoy
+        $this->actingAs(User::where('role', 'staf')->first())->post(route('tables.plant', $pakcoy), [])
+            ->assertRedirect(route('tables.index', ['sayur' => 'pakcoy']));
+        $this->assertSame('tanam', $pakcoy->fresh()->status);
+        $this->assertSame(Product::forType('pakcoy')->id, $pakcoy->fresh()->product_id);
+    }
+
+    public function test_pilihan_sayur_di_url_memisahkan_daftar_meja(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+
+        $html = $this->actingAs($staf)->get(route('tables.index'))->assertOk()
+            ->assertSee('Selada Keriting Hijau · 14 meja')->assertSee('Pakcoy · 6 meja')->getContent();
+        $this->assertSame(14, substr_count($html, '<article class="meja-card"'));
+
+        $html = $this->actingAs($staf)->get(route('tables.index', ['sayur' => 'pakcoy']))->assertOk()->getContent();
+        $this->assertSame(6, substr_count($html, '<article class="meja-card"'));
+        $this->assertSame(2, preg_match_all('/data-state="tanam"/', $html) - 0);
+        $this->assertSame(4, substr_count($html, '>Mulai tanam</button>'));
+        $this->assertStringNotContainsString('<circle', $html); // pakcoy: daun tegak, bukan lingkaran selada
+        $this->assertSame(4, preg_match_all('/data-state="kosong"/', $html));
+        $this->assertStringContainsString('href="'.route('tables.index', ['sayur' => 'pakcoy']).'"', $html);
+
+        // nilai sayur yang tidak dikenal kembali ke selada
+        $html = $this->actingAs($staf)->get(route('tables.index', ['sayur' => 'bayam']))->getContent();
+        $this->assertSame(14, substr_count($html, '<article class="meja-card"'));
+    }
+
+    public function test_sayur_tanpa_meja_menampilkan_pesan_kosong(): void
+    {
+        ProductionTable::where('product_id', Product::forType('pakcoy')->id)->delete();
+        $this->actingAs(User::where('role', 'staf')->first())->get(route('tables.index', ['sayur' => 'pakcoy']))
+            ->assertOk()->assertSee('Belum ada meja untuk Pakcoy');
     }
 
     public function test_gambar_meja_punya_24_tanaman_sesuai_sayur_dan_umur(): void
@@ -111,7 +168,6 @@ class MejaProduksiTest extends TestCase
         $selada = Product::where('name', 'like', 'Selada%')->first();
         $pakcoy = Product::where('name', 'Pakcoy')->first();
         $t = $this->meja(20);
-        $t->update(['product_id' => $selada->id]);
 
         $html = \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $t->fresh()]);
         $this->assertSame(24, substr_count($html, 'class="plant"'));
@@ -121,7 +177,8 @@ class MejaProduksiTest extends TestCase
         $this->assertStringContainsString('<circle', $html);
         $this->assertStringNotContainsString('meja-siap', $html);
 
-        $t->update(['product_id' => $pakcoy->id, 'planted_at' => today()->subDays(46)]);
+        $t = ProductionTable::where('product_id', $pakcoy->id)->first();
+        $t->update(['planted_at' => today()->subDays(46)]);
         $html = \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $t->fresh()]);
         $this->assertStringContainsString('meja-siap', $html);
         $this->assertStringContainsString('--s: 1.08', $html);
@@ -140,10 +197,10 @@ class MejaProduksiTest extends TestCase
 
         $this->assertStringNotContainsStringIgnoringCase('semai', $html);
         preg_match_all('/data-state="(\w+)"/', $html, $m);
-        $this->assertSame(array_merge(array_fill(0, 5, 'siap_panen'), array_fill(0, 6, 'tanam'), array_fill(0, 3, 'kosong')), $m[1]);
+        $this->assertSame(array_merge(array_fill(0, 5, 'siap_panen'), array_fill(0, 7, 'tanam'), array_fill(0, 2, 'kosong')), $m[1]);
         $this->assertSame(14, substr_count($html, 'class="meja-svg'));
-        $this->assertSame(11, substr_count($html, '>Panen</a>')); // blok Panen ikut dirender di kartu tanam, disembunyikan CSS sampai umur 45 hari
-        $this->assertSame(3, substr_count($html, '>Mulai tanam</button>'));
+        $this->assertSame(12, substr_count($html, '>Panen</a>')); // blok Panen ikut dirender di kartu tanam, disembunyikan CSS sampai umur 45 hari
+        $this->assertSame(2, substr_count($html, '>Mulai tanam</button>'));
 
         // tanam: yang paling dekat panen di atas (umur terbesar lebih dulu)
         preg_match_all('/data-state="tanam" data-id="\d+" data-age="(\d+)"/', $html, $ages);
@@ -158,7 +215,7 @@ class MejaProduksiTest extends TestCase
             $user = User::where('role', $role)->first();
             $t = $this->meja(null);
 
-            $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id]);
+            $this->actingAs($user)->post(route('tables.plant', $t), []);
             $html = $this->actingAs($user)->get(route('tables.index'))->getContent();
             $this->assertSame(1, substr_count($html, 'meja-anim-tanam'));
 
@@ -169,13 +226,13 @@ class MejaProduksiTest extends TestCase
             $ready = ProductionTable::ready()->first();
             $stock = Product::find($ready->product_id)->stock_kg;
             $this->actingAs($user)->post(route('harvests.store'), ['production_table_id' => $ready->id, 'harvested_at' => today()->toDateString(), 'weight_kg' => 28.5])
-                ->assertRedirect(route('tables.index'))->assertSessionHas('baru_dipanen', $ready->id);
+                ->assertRedirect(route('tables.index', ['sayur' => 'selada']))->assertSessionHas('baru_dipanen', $ready->id);
             $this->assertEquals($stock + 28.5, Product::find($ready->product_id)->stock_kg);
             $this->assertSame('kosong', $ready->fresh()->status);
 
             $html = $this->actingAs($user)->get(route('tables.index'))->getContent();
             $this->assertSame(1, substr_count($html, 'meja-anim-panen'));
-            $this->assertSame(24, substr_count($html, 'class="plant"') - 24 * ProductionTable::query()->whereNotNull('product_id')->count());
+            $this->assertSame(24, substr_count($html, 'class="plant"') - 24 * ProductionTable::query()->where('product_id', Product::forType('selada')->id)->whereNotNull('planted_at')->count());
             $this->assertStringNotContainsString('meja-anim-panen', $this->actingAs($user)->get(route('tables.index'))->getContent());
         }
     }
@@ -191,6 +248,6 @@ class MejaProduksiTest extends TestCase
         $html = $this->actingAs($staf)->get(route('tables.index'))->assertOk()->assertSee('Simulasi waktu: maju')->getContent();
         $this->assertStringContainsString('max="45"', $html);
         // umur awal tiap meja ada di atribut data-age supaya JS bisa menghitung ulang
-        $this->assertSame(11, preg_match_all('/data-age="\d+"/', $html));
+        $this->assertSame(12, preg_match_all('/data-age="\d+"/', $html));
     }
 }
