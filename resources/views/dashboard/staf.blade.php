@@ -22,7 +22,8 @@
     <div class="col-md-4"><div class="kpi">
         <div class="kpi-label">Meja siap panen</div>
         <div class="kpi-value">{{ $readyTables }} / {{ $totalTables }}</div>
-        <div class="small text-muted">Estimasi ± {{ fmt_kg($readyTables * \App\Models\Product::KG_PER_TABLE) }}</div>
+        <div class="small text-muted">{{ $tableSummary->map(fn ($r) => $r['name'].' '.$r['ready'].' siap panen')->implode(' · ') }}</div>
+        <div class="small text-muted">Estimasi ± {{ $tableSummary->map(fn ($r) => $r['name'].' '.fmt_kg($r['kg']))->implode(' · ') }}</div>
     </div></div>
 </div>
 
