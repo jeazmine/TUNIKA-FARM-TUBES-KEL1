@@ -6,7 +6,7 @@
     $umur = \App\Models\ProductionTable::UMUR_PANEN_HARI;
     $kg = \App\Models\ProductionTable::ESTIMASI_KG_PER_MEJA;
 @endphp
-@include('partials.page-head', ['title' => 'Meja produksi', 'sub' => $tables->count().' meja '.$current['name']])
+@include('partials.page-head', ['title' => 'Meja produksi', 'sub' => $tables->count().' meja '.$current['name'], 'actions' => auth()->user()->isPemilik() ? '<a class="btn btn-primary" href="'.e(route('tables.create', ['sayur' => $current['key']])).'">+ Tambah meja</a>' : null])
 
 <div class="seg mb-3" role="group" aria-label="Pilih sayur">
     @foreach ($choices as $c)
@@ -18,7 +18,10 @@
 
 @if ($tables->isEmpty())
     <div class="card"><div class="card-body text-center py-5">
-        <p class="mb-0 fw-semibold">Belum ada meja untuk {{ $current['name'] }}</p>
+        <p class="fw-semibold {{ auth()->user()->isPemilik() ? 'mb-3' : 'mb-0' }}">Belum ada meja untuk {{ $current['name'] }}</p>
+        @if (auth()->user()->isPemilik())
+            <a class="btn btn-primary" href="{{ route('tables.create', ['sayur' => $current['key']]) }}">Tambah meja</a>
+        @endif
     </div></div>
 @else
 <div class="row g-3 mb-3" id="mejaSummary">

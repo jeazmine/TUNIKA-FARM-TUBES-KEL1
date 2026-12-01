@@ -83,6 +83,10 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     | Khusus pemilik
     */
     Route::middleware('role:pemilik')->group(function () {
+        Route::get('/meja/tambah', [ProductionTableController::class, 'create'])->name('tables.create');
+        Route::post('/meja', [ProductionTableController::class, 'store'])->name('tables.store');
+        Route::patch('/meja/{table}/nonaktif', [ProductionTableController::class, 'deactivate'])->name('tables.deactivate');
+
         Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/laporan/csv', [ReportController::class, 'csv'])->name('reports.csv');
         Route::get('/laporan/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');

@@ -46,6 +46,63 @@ class ProductionTableController extends Controller
         ]);
     }
 
+    /** Form tambah meja (khusus pemilik). */
+    public function create(Request $request)
+    {
+        return view('tables.create', [
+            'choices' => collect(self::TYPES)->map(fn ($k) => ['key' => $k, 'product' => Product::forType($k)])->filter(fn ($c) => $c['product']),
+            'selected' => $request->query('sayur'),
+        ]);
+    }
+
+    /** Tambah beberapa meja sekaligus; nomor melanjutkan nomor terakhir sayur itu (termasuk meja nonaktif). */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', Rule::in(array_filter(array_map(fn ($k) => Product::forType($k)?->id, self::TYPES)))],
+            'jumlah' => ['required', 'integer', 'between:1,20'],
+        ], [
+            'product_id.required' => 'Pilih sayur untuk meja baru.',
+            'product_id.in' => 'Sayur tidak dikenal.',
+            'jumlah.required' => 'Isi jumlah meja (1 sampai 20).',
+            'jumlah.integer' => 'Jumlah meja harus berupa angka bulat.',
+            'jumlah.between' => 'Jumlah meja harus antara 1 sampai 20.',
+        ]);
+
+        $last = (int) ProductionTable::where('product_id', $data['product_id'])->max('number');
+        if ($last + $data['jumlah'] > 255) {
+            return back()->withInput()->withErrors(['jumlah' => 'Nomor meja maksimal 255 per sayur.']);
+        }
+
+        $product = Product::findOrFail($data['product_id']);
+        foreach (range($last + 1, $last + $data['jumlah']) as $number) {
+            ProductionTable::create(['product_id' => $product->id, 'number' => $number, 'status' => 'kosong', 'is_active' => true]);
+        }
+
+        $from = str_pad($last + 1, 2, '0', STR_PAD_LEFT);
+        $to = str_pad($last + $data['jumlah'], 2, '0', STR_PAD_LEFT);
+        ActivityLog::record("Menambah {$data['jumlah']} meja {$product->shortName()} (Meja {$from}–{$to})");
+
+        return redirect()->route('tables.index', ['sayur' => $product->plantType()])
+            ->with('success', $data['jumlah'] == 1 ? "Meja {$from} {$product->shortName()} ditambahkan." : "{$data['jumlah']} meja {$product->shortName()} ditambahkan (Meja {$from}–{$to}).");
+    }
+
+    /** Nonaktifkan meja yang tidak dipakai (khusus pemilik). Meja yang sedang ditanami ditolak. */
+    public function deactivate(ProductionTable $table)
+    {
+        $table->loadMissing('product');
+        $back = redirect()->route('tables.index', ['sayur' => $table->product->plantType()]);
+
+        if ($table->status !== 'kosong') {
+            return $back->withErrors(['status' => "{$table->label()} sedang ditanami {$table->product->name}, jadi tidak bisa dinonaktifkan. Panen atau kosongkan dulu."]);
+        }
+
+        $table->update(['is_active' => false]);
+        ActivityLog::record("Menonaktifkan {$table->label()} ({$table->product->shortName()})");
+
+        return $back->with('success', "{$table->label()} dinonaktifkan dan tidak ditampilkan lagi.");
+    }
+
     public function edit(ProductionTable $table)
     {
         return view('tables.edit', ['table' => $table->load('product')]);
