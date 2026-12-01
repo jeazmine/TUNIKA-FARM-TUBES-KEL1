@@ -229,4 +229,49 @@ class PaymentFlowTest extends TestCase
         $this->get(route('order.status', $order->track_token))->assertOk();
         $this->assertFileExists(public_path('js/html-to-image.min.js'));
     }
+
+    public function test_stok_kembali_tepat_satu_kali_saat_ditolak_atau_dibatalkan(): void
+    {
+        $staf = $this->staf();
+
+        // ditolak: 100 -> 90 -> 100, penolakan kedua tidak menambah lagi
+        $a = $this->placeOrder();
+        $this->assertEquals(90, $this->selada->fresh()->stock_kg);
+        $this->actingAs($staf)->patch(route('orders.payment.reject', $a), ['reason' => 'Nominal kurang']);
+        $this->assertEquals(100, $this->selada->fresh()->stock_kg);
+        $this->actingAs($staf)->patch(route('orders.payment.reject', $a), ['reason' => 'Nominal kurang'])->assertSessionHasErrors('status');
+        $this->actingAs($staf)->patch(route('orders.cancel', $a), ['reason' => 'Coba batalkan'])->assertSessionHasErrors('status');
+        $this->assertEquals(100, $this->selada->fresh()->stock_kg);
+
+        // dibatalkan setelah diproses: kembali satu kali, pembatalan kedua ditolak
+        $this->flushSession();
+        $b = $this->placeOrder();
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $b));
+        $this->assertEquals(90, $this->selada->fresh()->stock_kg);
+        $this->actingAs($staf)->patch(route('orders.cancel', $b), ['reason' => 'Pembeli minta batal']);
+        $this->actingAs($staf)->patch(route('orders.cancel', $b), ['reason' => 'Pembeli minta batal'])->assertSessionHasErrors('status');
+        $this->assertEquals(100, $this->selada->fresh()->stock_kg);
+    }
+
+    public function test_tombol_selesai_hanya_untuk_pesanan_dikirim(): void
+    {
+        $order = $this->placeOrder();
+        $staf = $this->staf();
+        $url = route('orders.show', $order);
+
+        $this->actingAs($staf)->get($url)->assertDontSee('>Selesai</button>', false)->assertDontSee('>Kirim</button>', false);
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order));
+        $this->actingAs($staf)->get($url)->assertSee('>Kirim</button>', false)->assertDontSee('>Selesai</button>', false);
+        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'selesai'])->assertSessionHasErrors('status');
+        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'dikirim']);
+        $this->actingAs($staf)->get($url)->assertSee('>Selesai</button>', false)->assertDontSee('>Kirim</button>', false);
+    }
+
+    public function test_kolom_isi_pesanan_disembunyikan_di_layar_sempit(): void
+    {
+        $order = $this->placeOrder();
+        $html = $this->actingAs($this->staf())->get(route('orders.index', ['status' => 'semua', 'q' => $order->code]))->getContent();
+        $this->assertStringContainsString('<th class="d-none d-lg-table-cell">Isi pesanan</th>', $html);
+        $this->assertStringContainsString('<td class="d-none d-lg-table-cell"><div class="order-items"', $html);
+    }
 }

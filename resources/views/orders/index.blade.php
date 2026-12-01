@@ -44,8 +44,8 @@
         <p class="text-center text-muted py-4 mb-0">Tidak ada pesanan yang cocok dengan pencarian atau filter.</p>
     @else
         <div class="table-responsive">
-            <table class="table align-middle order-table" style="min-width: 960px">
-                <thead><tr><th>Kode</th><th>Pembeli</th><th>Isi pesanan</th><th>Tgl kirim</th><th class="text-end">Total</th><th>Status</th><th>Aksi</th></tr></thead>
+            <table class="table align-middle order-table" style="min-width: 640px">
+                <thead><tr><th>Kode</th><th>Pembeli</th><th class="d-none d-lg-table-cell">Isi pesanan</th><th>Tgl kirim</th><th class="text-end">Total</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     @foreach ($orders as $order)
                         @include('partials.order-row', ['order' => $order])

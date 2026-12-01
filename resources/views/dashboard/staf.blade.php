@@ -36,7 +36,7 @@
     @else
         <div class="table-responsive">
             <table class="table align-middle mb-0 order-table">
-                <thead><tr><th>Kode</th><th>Pembeli</th><th>Isi</th><th>Kirim</th><th class="text-end">Total</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+                <thead><tr><th>Kode</th><th>Pembeli</th><th class="d-none d-lg-table-cell">Isi</th><th>Kirim</th><th class="text-end">Total</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
                 <tbody>
                     @foreach ($pending as $order)
                         @include('partials.order-row', ['order' => $order])
