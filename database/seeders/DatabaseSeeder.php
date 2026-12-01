@@ -46,15 +46,15 @@ class DatabaseSeeder extends Seeder
             ['Toko Sayur Bu Ani', 'Supplier', '081234567805', 'Jl. Melati No. 3'],
         ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'whatsapp' => $c[2], 'address' => $c[3], 'area_id' => $areas[$i % $areas->count()]->id]));
 
-        // 14 meja produksi: 5 siap panen, 6 tanam, 3 kosong
+        // 20 meja produksi: 14 selada, 6 pakcoy
         $this->call(ProductionTableSeeder::class);
 
         // Riwayat panen
-        $emptyTables = ProductionTable::empty()->pluck('id');
+        $emptyTables = ProductionTable::empty()->orderBy('id')->get();
         foreach (range(0, 5) as $i) {
             Harvest::create([
-                'production_table_id' => $emptyTables[$i % 2],
-                'product_id' => $i % 2 ? $pakcoy->id : $selada->id,
+                'production_table_id' => $emptyTables[$i % 2]->id,
+                'product_id' => $emptyTables[$i % 2]->product_id,
                 'user_id' => $staff->id,
                 'harvested_at' => today()->subDays($i * 4 + 1),
                 'weight_kg' => 28 + ($i % 4),

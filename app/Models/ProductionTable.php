@@ -22,14 +22,15 @@ class ProductionTable extends Model
         'siap_panen' => 'Siap panen',
     ];
 
-    protected $fillable = ['number', 'status', 'product_id', 'planted_at'];
+    protected $fillable = ['number', 'status', 'product_id', 'planted_at', 'is_active'];
 
     protected function casts(): array
     {
-        return ['planted_at' => 'date'];
+        return ['planted_at' => 'date', 'is_active' => 'boolean'];
     }
 
     /**
+     * product_id = jenis sayur tetap meja ini; kosong/terisi ditentukan oleh planted_at.
      * Status dihitung dari tanggal mulai tanam setiap kali dibaca, jadi berubah sendiri
      * tanpa cron: kosong, tanam (umur < 45 hari), atau siap panen (umur >= 45 hari).
      */
@@ -37,7 +38,7 @@ class ProductionTable extends Model
     {
         return Attribute::get(function ($stored) {
             $age = $this->ageInDays();
-            if ($age === null || ! $this->product_id) {
+            if ($age === null) {
                 return 'kosong';
             }
 
@@ -48,12 +49,18 @@ class ProductionTable extends Model
     /** Meja yang sudah ditanami dan umurnya cukup untuk dipanen. */
     public function scopeReady(Builder $q): Builder
     {
-        return $q->whereNotNull('product_id')->whereDate('planted_at', '<=', today()->subDays(self::UMUR_PANEN_HARI)->toDateString());
+        return $q->whereNotNull('planted_at')->whereDate('planted_at', '<=', today()->subDays(self::UMUR_PANEN_HARI)->toDateString());
     }
 
     public function scopeEmpty(Builder $q): Builder
     {
-        return $q->where(fn ($w) => $w->whereNull('product_id')->orWhereNull('planted_at'));
+        return $q->whereNull('planted_at');
+    }
+
+    /** Hanya meja yang dipakai (tidak dinonaktifkan pemilik). */
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->where('is_active', true);
     }
 
     public function product(): BelongsTo
@@ -69,6 +76,12 @@ class ProductionTable extends Model
     public function label(): string
     {
         return 'Meja '.str_pad($this->number, 2, '0', STR_PAD_LEFT);
+    }
+
+    /** Contoh: "Selada · Meja 03". */
+    public function fullLabel(): string
+    {
+        return ($this->product?->shortName() ?? 'Meja').' · '.$this->label();
     }
 
     public function statusLabel(): string
@@ -91,7 +104,7 @@ class ProductionTable extends Model
     public function plantScale(?int $age = null): float
     {
         $age ??= $this->ageInDays();
-        if ($age === null || ! $this->product_id) {
+        if ($age === null) {
             return 0;
         }
 
