@@ -71,6 +71,14 @@
             @endif
         </div></section>
 
+        @if ($order->whatsappUrl())
+            <div class="card {{ session('kabari') ? 'border-success' : '' }}"><div class="card-body d-flex flex-column gap-2">
+                <h2 class="card-title mb-0">Kabari pelanggan</h2>
+                <p class="small text-muted mb-1">Pesan sudah disiapkan sesuai status. WhatsApp terbuka di tab baru, tinggal kirim.</p>
+                <a class="btn btn-success" href="{{ $order->whatsappUrl() }}" target="_blank" rel="noopener">Kabari pelanggan via WA</a>
+            </div></div>
+        @endif
+
         @if (in_array($order->status, ['diproses', 'dikirim']))
             <div class="card"><div class="card-body d-flex flex-column gap-3">
                 <h2 class="card-title mb-0">Langkah berikutnya</h2>
