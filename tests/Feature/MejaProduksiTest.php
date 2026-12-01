@@ -179,4 +179,18 @@ class MejaProduksiTest extends TestCase
             $this->assertStringNotContainsString('meja-anim-panen', $this->actingAs($user)->get(route('tables.index'))->getContent());
         }
     }
+
+    public function test_slider_simulasi_hanya_tampil_di_lingkungan_local(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+
+        $this->app['env'] = 'production';
+        $this->actingAs($staf)->get(route('tables.index'))->assertOk()->assertDontSee('Simulasi waktu')->assertDontSee('simDays');
+
+        $this->app['env'] = 'local';
+        $html = $this->actingAs($staf)->get(route('tables.index'))->assertOk()->assertSee('Simulasi waktu: maju')->getContent();
+        $this->assertStringContainsString('max="45"', $html);
+        // umur awal tiap meja ada di atribut data-age supaya JS bisa menghitung ulang
+        $this->assertSame(11, preg_match_all('/data-age="\d+"/', $html));
+    }
 }
