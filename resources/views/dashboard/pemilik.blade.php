@@ -11,7 +11,7 @@
 @include('partials.page-head', [
     'title' => 'Ringkasan bisnis',
     'sub' => tgl(today(), 'l, j F Y'),
-    'actions' => '<a class="btn btn-outline-secondary" href="'.route('orders.index', ['status' => 'baru']).'">'.$newOrders.' pesanan baru</a><a class="btn btn-primary" href="'.route('reports.index').'">Laporan keuangan</a>',
+    'actions' => '<a class="btn btn-outline-secondary" href="'.route('orders.index', ['status' => 'menunggu_verifikasi']).'">'.$checkCount.' perlu diverifikasi</a><a class="btn btn-primary" href="'.route('reports.index').'">Laporan keuangan</a>',
 ])
 
 <div class="row g-3 mb-3">
@@ -33,7 +33,7 @@
         <div class="small text-muted">Omzet dikurangi pengeluaran</div>
     </div></div>
     <div class="col-sm-6 col-xl-3"><div class="kpi {{ $checkCount ? 'attention' : '' }}">
-        <div class="kpi-label">Bukti bayar perlu dicek</div>
+        <div class="kpi-label">Perlu diverifikasi</div>
         <div class="kpi-value">{{ rupiah($checkTotal) }}</div>
         <div class="small text-muted">{{ $checkCount }} pesanan</div>
     </div></div>

@@ -30,28 +30,28 @@ class TunikaFarmTest extends TestCase
     {
         $selada = Product::where('name', 'Selada Keriting Hijau')->first();
 
+        \Illuminate\Support\Facades\Storage::fake('local');
         $this->post('/pesan', [
             'name' => 'Warung Uji',
             'whatsapp' => '081299990001',
             'area_id' => \App\Models\Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Jl. Percobaan No. 1',
             'delivery_date' => Order::deliveryDates()[0],
             'qty' => [$selada->id => 10],
-        ])->assertRedirect();
+        ])->assertRedirect(route('pay.create'));
+        $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')])->assertRedirect();
 
-        $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'baru', 'source' => 'website']);
+        $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'menunggu_verifikasi', 'source' => 'website']);
     }
 
-    public function test_konfirmasi_pesanan_mengurangi_stok(): void
+    public function test_verifikasi_pembayaran_mengubah_status_menjadi_diproses(): void
     {
         $staf = User::where('role', 'staf')->first();
-        $order = Order::with('items')->where('status', 'baru')->first();
-        $item = $order->items->first();
-        $before = Product::find($item->product_id)->stock_kg;
+        $order = Order::where('status', 'menunggu_verifikasi')->first();
 
-        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'dikonfirmasi']);
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order));
 
-        $this->assertSame('dikonfirmasi', $order->fresh()->status);
-        $this->assertEquals($before - $item->qty_kg, Product::find($item->product_id)->stock_kg);
+        $this->assertSame('diproses', $order->fresh()->status);
+        $this->assertSame('lunas', $order->fresh()->payment_status);
     }
 
     public function test_staf_tidak_bisa_membuka_laporan_keuangan(): void

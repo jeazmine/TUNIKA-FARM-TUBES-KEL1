@@ -70,49 +70,71 @@ class OrderService
         return $items;
     }
 
-    /** Simpan pesanan baru beserta item dan totalnya. */
-    public function create(Customer $customer, array $items, string $deliveryDate, string $source, ?string $notes): Order
+    /**
+     * Simpan pesanan SETELAH bukti transfer ada. Stok dicek ulang dan langsung ditahan (dikurangi).
+     * $verified = true untuk pesanan WhatsApp yang dicatat staf: pembayaran sudah diterima, langsung diproses.
+     */
+    public function place(Customer $customer, array $items, string $deliveryDate, string $source, ?string $notes, UploadedFile $proof, bool $verified = false): Order
     {
-        return DB::transaction(function () use ($customer, $items, $deliveryDate, $source, $notes) {
-            $order = Order::create([
-                'code' => Order::nextCode(),
-                'customer_id' => $customer->id,
-                'delivery_date' => $deliveryDate,
-                'status' => 'baru',
-                'payment_status' => 'belum',
-                // Terisi saat pembeli mengunggah bukti bayar di website.
-                'payment_submitted_at' => null,
-                'source' => $source,
-                'notes' => $notes,
-            ]);
+        $path = $proof->store('bukti-bayar');
 
-            $total = 0;
-            foreach ($items as $item) {
-                $subtotal = (int) round($item['qty'] * $item['product']->price_per_kg);
-                $order->items()->create([
-                    'product_id' => $item['product']->id,
-                    'qty_kg' => $item['qty'],
-                    'price_per_kg' => $item['product']->price_per_kg,
-                    'subtotal' => $subtotal,
+        try {
+            return DB::transaction(function () use ($customer, $items, $deliveryDate, $source, $notes, $path, $verified) {
+                // Kunci baris produk, cek stok sekali lagi, lalu kurangi.
+                $errors = [];
+                foreach ($items as $item) {
+                    $product = Product::lockForUpdate()->find($item['product']->id);
+                    if (! $product || $product->stock_kg < $item['qty']) {
+                        $errors['qty'] = 'Stok '.$item['product']->name.' tinggal '.fmt_kg($product?->stock_kg ?? 0).'. Ubah jumlah pesananmu.';
+                    }
+                }
+                if ($errors) {
+                    throw ValidationException::withMessages($errors);
+                }
+
+                $order = Order::create([
+                    'code' => Order::nextCode(),
+                    'customer_id' => $customer->id,
+                    'delivery_date' => $deliveryDate,
+                    'status' => $verified ? 'diproses' : 'menunggu_verifikasi',
+                    'payment_status' => $verified ? 'lunas' : 'belum',
+                    'payment_proof' => $path,
+                    'payment_submitted_at' => now(),
+                    'paid_at' => $verified ? today() : null,
+                    'source' => $source,
+                    'notes' => $notes,
                 ]);
-                $total += $subtotal;
-            }
-            $order->update(['total' => $total]);
 
-            ActivityLog::record(
-                "Pesanan {$order->code} dibuat lewat ".($source === 'website' ? 'website' : 'WhatsApp'),
-                $source === 'website' ? $customer->name : null
-            );
+                $total = 0;
+                foreach ($items as $item) {
+                    $subtotal = (int) round($item['qty'] * $item['product']->price_per_kg);
+                    $order->items()->create([
+                        'product_id' => $item['product']->id,
+                        'qty_kg' => $item['qty'],
+                        'price_per_kg' => $item['product']->price_per_kg,
+                        'subtotal' => $subtotal,
+                    ]);
+                    Product::whereKey($item['product']->id)->decrement('stock_kg', $item['qty']);
+                    $total += $subtotal;
+                }
+                $order->update(['total' => $total]);
 
-            return $order;
-        });
+                ActivityLog::record(
+                    $verified
+                        ? "Pesanan {$order->code} dicatat dari WhatsApp, bukti bayar diterima (".rupiah($total).')'
+                        : "Pesanan {$order->code} masuk dengan bukti bayar (".rupiah($total).')',
+                    $source === 'website' ? $customer->name : null
+                );
+
+                return $order;
+            });
+        } catch (\Throwable $e) {
+            Storage::delete($path);
+            throw $e;
+        }
     }
 
-    /**
-     * Ubah status pesanan.
-     * - dikonfirmasi: cek stok lalu kurangi stok
-     * - dibatalkan: kembalikan stok
-     */
+    /** Pengiriman: diproses -> dikirim -> selesai. */
     public function changeStatus(Order $order, string $next): void
     {
         if (! in_array($next, $order->allowedNextStatuses(), true)) {
@@ -121,73 +143,55 @@ class OrderService
             ]);
         }
 
-        DB::transaction(function () use ($order, $next) {
-            $order->load('items.product');
-
-            if ($next === 'dikonfirmasi') {
-                foreach ($order->items as $item) {
-                    $product = Product::lockForUpdate()->find($item->product_id);
-                    if ($product->stock_kg < $item->qty_kg) {
-                        throw ValidationException::withMessages([
-                            'status' => "Stok {$product->name} kurang: tersedia ".fmt_kg($product->stock_kg).', dibutuhkan '.fmt_kg($item->qty_kg).'. Input panen dulu.',
-                        ]);
-                    }
-                    $product->decrement('stock_kg', $item->qty_kg);
-                }
-            }
-
-            if ($next === 'dibatalkan') {
-                foreach ($order->items as $item) {
-                    Product::whereKey($item->product_id)->increment('stock_kg', $item->qty_kg);
-                }
-            }
-
-            $order->update(['status' => $next]);
-            ActivityLog::record("Mengubah {$order->code} menjadi ".Order::STATUSES[$next]);
-        });
+        $order->update(['status' => $next]);
+        ActivityLog::record("Mengubah {$order->code} menjadi ".Order::STATUSES[$next]);
     }
 
-    /** Pembeli mengirim bukti transfer; pesanan mulai tampil di panel staf. */
-    public function submitProof(Order $order, UploadedFile $file): void
-    {
-        $old = $order->payment_proof;
-        $path = $file->store('bukti-bayar');
-
-        $order->update([
-            'payment_proof' => $path,
-            'payment_submitted_at' => now(),
-            'payment_reject_note' => null,
-        ]);
-        if ($old) {
-            Storage::delete($old);
-        }
-
-        ActivityLog::record("Bukti bayar {$order->code} masuk (".rupiah($order->total).')', $order->customer->name);
-    }
-
-    /** Staf memastikan uang sudah masuk. */
+    /** Pembayaran benar: pesanan diproses dan tercatat sebagai pemasukan hari ini. */
     public function verifyPayment(Order $order): void
     {
-        // Boleh tanpa bukti unggahan: pembeli WhatsApp membayar langsung ke contact person.
-        if ($order->isPaid() || $order->isClosed()) {
-            throw ValidationException::withMessages(['status' => "Pembayaran {$order->code} tidak bisa dikonfirmasi."]);
-        }
+        $this->requireStatus($order, 'menunggu_verifikasi', 'diverifikasi');
 
-        $order->update(['payment_status' => 'lunas', 'paid_at' => today(), 'payment_reject_note' => null]);
-        ActivityLog::record("Membenarkan pembayaran {$order->code} (".rupiah($order->total).')');
+        $order->update([
+            'status' => 'diproses', 'payment_status' => 'lunas', 'paid_at' => today(), 'payment_reject_note' => null,
+        ]);
+        ActivityLog::record("Pembayaran {$order->code} dibenarkan (".rupiah($order->total).')');
     }
 
-    /** Bukti tidak cocok: pesanan kembali ke "belum bayar" dan pembeli diminta mengirim ulang. */
+    /** Bukti ditolak: stok yang ditahan dikembalikan dan alasan ditampilkan ke pembeli. */
     public function rejectPayment(Order $order, string $reason): void
     {
-        if ($order->isPaid() || $order->isClosed()) {
-            throw ValidationException::withMessages(['status' => "Bukti bayar {$order->code} tidak bisa ditolak."]);
-        }
+        $this->requireStatus($order, 'menunggu_verifikasi', 'ditolak');
 
-        if ($order->payment_proof) {
-            Storage::delete($order->payment_proof);
-        }
-        $order->update(['payment_proof' => null, 'payment_submitted_at' => null, 'payment_reject_note' => $reason]);
+        $this->close($order, 'ditolak', ['payment_reject_note' => $reason]);
         ActivityLog::record("Menolak bukti bayar {$order->code}: {$reason}");
+    }
+
+    /** Pesanan yang sudah diproses dibatalkan: stok dikembalikan, alasan wajib. */
+    public function cancel(Order $order, string $reason): void
+    {
+        $this->requireStatus($order, 'diproses', 'dibatalkan');
+
+        $this->close($order, 'dibatalkan', ['cancel_note' => $reason]);
+        ActivityLog::record("Membatalkan {$order->code}: {$reason}");
+    }
+
+    private function requireStatus(Order $order, string $status, string $action): void
+    {
+        if ($order->status !== $status) {
+            throw ValidationException::withMessages([
+                'status' => "Pesanan {$order->code} berstatus {$order->statusLabel()}, jadi tidak bisa {$action}.",
+            ]);
+        }
+    }
+
+    private function close(Order $order, string $status, array $extra): void
+    {
+        DB::transaction(function () use ($order, $status, $extra) {
+            foreach ($order->items as $item) {
+                Product::whereKey($item->product_id)->increment('stock_kg', $item->qty_kg);
+            }
+            $order->update(['status' => $status] + $extra);
+        });
     }
 }

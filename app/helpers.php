@@ -41,8 +41,8 @@ if (! function_exists('status_badge')) {
     function status_badge(string $status): string
     {
         return match ($status) {
-            'baru' => 'text-bg-warning',
-            'dikonfirmasi' => 'text-bg-info',
+            'menunggu_verifikasi' => 'text-bg-warning',
+            'diproses' => 'text-bg-info',
             'dikirim' => 'text-bg-primary',
             'selesai' => 'text-bg-success',
             'ditolak' => 'text-bg-danger',

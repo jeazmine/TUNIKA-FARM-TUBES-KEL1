@@ -17,14 +17,14 @@
             <span class="small text-muted">{{ $orders->count() }} pesanan · @foreach ($totals as $name => $kg){{ $name }} {{ fmt_kg($kg) }}@if(!$loop->last) · @endif @endforeach</span>
         </div>
         <div class="table-responsive">
-            <table class="table align-middle mb-0" style="min-width: 820px">
+            <table class="table align-middle mb-0 order-table" style="min-width: 820px">
                 <tbody>
                     @foreach ($orders as $order)
                         <tr>
-                            <td style="width: 90px"><strong>{{ $order->code }}</strong></td>
-                            <td>{{ $order->customer->name }}<div class="small text-muted">{{ $order->customer->address }} · {{ $order->customer->whatsapp }}</div></td>
-                            <td>{{ $order->itemsText() }}@if($order->notes)<div class="small text-muted">Catatan: {{ $order->notes }}</div>@endif</td>
-                            <td>@include('partials.status', ['order' => $order])</td>
+                            <td class="order-code"><a href="{{ route('orders.show', $order) }}">{{ $order->code }}</a></td>
+                            <td>{{ $order->customer->name }}<div class="small text-muted order-items" title="{{ $order->customer->address }}">{{ $order->customer->address }}</div></td>
+                            <td><div class="order-items" title="{{ $order->itemsText() }}">{{ $order->itemsText() }}</div></td>
+                            <td class="text-nowrap">@include('partials.status', ['order' => $order])</td>
                             <td>@include('partials.order-actions', ['order' => $order])</td>
                         </tr>
                     @endforeach

@@ -27,7 +27,7 @@
         </form>
 
         @if ($order)
-            @php($steps = ['baru' => 'Diterima', 'dikonfirmasi' => 'Dikonfirmasi', 'dikirim' => 'Dikirim', 'selesai' => 'Selesai'])
+            @php($steps = ['menunggu_verifikasi' => 'Menunggu verifikasi', 'diproses' => 'Diproses', 'dikirim' => 'Dikirim', 'selesai' => 'Selesai'])
             @php($index = array_search($order->status, array_keys($steps)))
             <section class="card" aria-live="polite">
                 <div class="card-body d-flex flex-column gap-3">
@@ -35,17 +35,15 @@
                         <div><div class="eyebrow">Pesanan</div><h2 class="h4 mb-0">{{ $order->code }}</h2></div>
                         <div>@include('partials.status', ['order' => $order])</div>
                     </div>
-                    @if ($order->canBePaidOnline())
-                        <div class="alert alert-warning mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
-                            <span>{{ $order->payment_reject_note ? 'Bukti ditolak: '.$order->payment_reject_note : 'Pesanan ini belum dibayar, jadi belum diproses staf.' }}</span>
-                            <a class="btn btn-primary btn-sm" href="{{ route('pay.show', $order->code) }}">{{ $order->payment_reject_note ? 'Kirim ulang bukti' : 'Bayar sekarang' }}</a>
-                        </div>
-                    @elseif (! $order->isPaid() && ! $order->isClosed())
-                        <div class="alert alert-info mb-0" role="status">Bukti bayar sudah diterima dan sedang dicek staf.</div>
-                    @endif
                     @if ($order->isClosed())
-                        <div class="alert alert-warning mb-0">Pesanan ini {{ strtolower($order->statusLabel()) }}. Pesanan ini tidak diproses lagi.</div>
+                        <div class="alert alert-danger mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+                            <span><strong>Pesanan {{ strtolower($order->statusLabel()) }}.</strong>@if ($order->closeReason()) Alasan: {{ $order->closeReason() }}@endif</span>
+                            <a class="btn btn-primary btn-sm" href="{{ route('catalog') }}#pesan">Pesan lagi</a>
+                        </div>
                     @else
+                        @if ($order->status === 'menunggu_verifikasi')
+                            <div class="alert alert-info mb-0" role="status">Bukti bayar sudah diterima dan sedang dicek staf.</div>
+                        @endif
                         <div class="timeline">
                             @foreach ($steps as $key => $label)
                                 <div class="step {{ $loop->index <= $index ? 'done' : '' }}">{{ $label }}</div>

@@ -2,9 +2,9 @@
 @section('title', 'Catat pesanan')
 
 @section('content')
-@include('partials.page-head', ['title' => 'Catat pesanan dari WhatsApp', 'sub' => 'Untuk pelanggan yang masih memesan lewat chat'])
+@include('partials.page-head', ['title' => 'Catat pesanan dari WhatsApp', 'sub' => 'Pembayaran diterima lewat contact person, jadi bukti transfer wajib diunggah'])
 
-<form method="POST" action="{{ route('orders.store') }}" class="card" novalidate style="max-width: 760px">
+<form method="POST" action="{{ route('orders.store') }}" class="card" enctype="multipart/form-data" novalidate style="max-width: 760px">
     @csrf
     <div class="card-body d-flex flex-column gap-3">
         <div>
@@ -44,6 +44,12 @@
             <label class="form-label" for="notes">Catatan</label>
             <input class="form-control @error('notes') is-invalid @enderror" id="notes" name="notes" value="{{ old('notes') }}" maxlength="200">
             @error('notes') <div class="invalid-feedback">{{ $message }}</div> @enderror
+        </div>
+        <div>
+            <label class="form-label" for="proof">Bukti transfer</label>
+            <input class="form-control @error('proof') is-invalid @enderror" type="file" id="proof" name="proof" accept="image/jpeg,image/png,application/pdf">
+            @error('proof') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            <div class="form-text">JPG, PNG, atau PDF, maksimal 2 MB. Pesanan langsung berstatus Diproses (lunas).</div>
         </div>
         <div class="d-flex gap-2">
             <button class="btn btn-primary" type="submit">Simpan pesanan</button>

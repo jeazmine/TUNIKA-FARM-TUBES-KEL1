@@ -61,23 +61,17 @@ class CatalogController extends Controller
         });
         $data = $validator->validate();
 
-        // Alamat dibentuk dari pilihan kecamatan dan kota ditambah patokan yang diketik pembeli.
-        $area = Area::findOrFail($data['area_id']);
-        $address = "{$data['landmark']}, {$area->district}, {$area->city}";
+        // Belum ada pesanan yang tersimpan: data ditahan di sesi sampai bukti transfer diunggah.
+        session()->put('pending_order', [
+            'name' => $data['name'],
+            'whatsapp' => $data['whatsapp'],
+            'area_id' => (int) $data['area_id'],
+            'landmark' => $data['landmark'],
+            'delivery_date' => $data['delivery_date'],
+            'notes' => $data['notes'] ?? null,
+            'qty' => collect($items)->mapWithKeys(fn ($i) => [$i['product']->id => $i['qty']])->all(),
+        ]);
 
-        // Pelanggan dikenali dari nomor WhatsApp; jika sudah ada, datanya diperbarui.
-        // Jenis pelanggan tidak lagi ditanyakan di form: pelanggan baru dicatat sebagai "Lainnya",
-        // pelanggan lama tetap memakai jenis yang sudah tersimpan.
-        $customer = Customer::firstOrNew(['whatsapp' => $data['whatsapp']]);
-        if (! $customer->exists) {
-            $customer->type = 'Lainnya';
-        }
-        $customer->fill(['name' => $data['name'], 'address' => $address, 'area_id' => $area->id])->save();
-
-        $order = $orders->create($customer, $items, $data['delivery_date'], 'website', $data['notes'] ?? null);
-
-        PaymentController::allow($order->code);
-
-        return redirect()->route('pay.show', $order->code);
+        return redirect()->route('pay.create');
     }
 }

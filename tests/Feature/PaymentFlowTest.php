@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Area;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -10,111 +12,204 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Pembayaran transfer langsung dari website. */
+/** Alur wajib bayar dulu: pesanan baru tersimpan setelah bukti transfer diunggah. */
 class PaymentFlowTest extends TestCase
 {
     use RefreshDatabase;
+
+    private Product $selada;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed();
+        Storage::fake('local');
         config(['payment.account_number' => '1234567890', 'payment.bank_name' => 'Bank Uji', 'payment.account_holder' => 'Tunika Farm']);
+        $this->selada = Product::where('name', 'Selada Keriting Hijau')->first();
+        $this->selada->update(['stock_kg' => 100]);
     }
 
-    private function placeOrder(): Order
+    /** Isi form pesan (belum membayar). */
+    private function fillForm(int $kg = 10)
     {
-        $this->post('/pesan', [
+        return $this->post('/pesan', [
             'name' => 'Warung Uji', 'whatsapp' => '081299990001',
-            'area_id' => \App\Models\Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Jl. Percobaan No. 1', 'delivery_date' => Order::deliveryDates()[0],
-            'qty' => [Product::first()->id => 10],
-        ])->assertRedirect();
+            'area_id' => Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Jl. Percobaan No. 1',
+            'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => $kg],
+        ]);
+    }
+
+    private function upload(?UploadedFile $file = null)
+    {
+        return $this->post('/bayar', ['proof' => $file ?? UploadedFile::fake()->image('bukti.jpg')]);
+    }
+
+    private function placeOrder(int $kg = 10): Order
+    {
+        $this->fillForm($kg)->assertRedirect(route('pay.create'));
+        $this->upload()->assertRedirect();
 
         return Order::latest('id')->first();
     }
 
-    public function test_pesanan_belum_dibayar_tampil_di_panel_dan_bisa_ditolak(): void
+    private function staf(): User
+    {
+        return User::where('role', 'staf')->first();
+    }
+
+    public function test_pesan_tanpa_unggah_bukti_tidak_muncul_di_data_staf(): void
+    {
+        $before = Order::count();
+        $this->fillForm()->assertRedirect(route('pay.create'));
+
+        $this->assertSame($before, Order::count());
+        $this->assertDatabaseMissing('customers', ['whatsapp' => '081299990001']);
+        $this->assertEquals(100, $this->selada->fresh()->stock_kg);
+        $this->actingAs($this->staf())->get(route('orders.index', ['status' => 'semua', 'q' => 'Warung Uji']))->assertSee('Tidak ada pesanan yang cocok');
+
+        $this->get(route('pay.create'))->assertOk()->assertSee('1234567890')->assertSee('Rp 250.000');
+    }
+
+    public function test_unggah_bukti_menyimpan_pesanan_menahan_stok_dan_tampil_di_staf(): void
     {
         $order = $this->placeOrder();
 
-        $this->get(route('pay.show', $order->code))->assertOk()->assertSee('Selesaikan pembayaran')->assertSee('1234567890');
-
-        foreach (['staf', 'pemilik'] as $role) {
-            $user = User::where('role', $role)->first();
-            $this->actingAs($user)->get(route('orders.index', ['status' => 'semua', 'bayar' => 'belum', 'q' => $order->code]))
-                ->assertOk()->assertSee('Menunggu pembayaran')->assertSee('Tandai lunas');
-            $this->actingAs($user)->get(route('orders.show', $order))->assertOk()->assertSee('Belum dibayar');
-        }
-
-        $staf = User::where('role', 'staf')->first();
-        $this->actingAs($staf)->get(route('dashboard'))->assertOk();
-        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'ditolak'])->assertRedirect();
-        $this->assertSame('ditolak', $order->fresh()->status);
-    }
-
-    public function test_pesanan_wa_dibayar_langsung_tetap_muncul_dan_bisa_ditandai_lunas(): void
-    {
-        $staf = User::where('role', 'staf')->first();
-        $customer = \App\Models\Customer::first();
-        $this->actingAs($staf)->post('/admin/pesanan', [
-            'customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0],
-            'qty' => [Product::first()->id => 30],
-        ])->assertRedirect();
-        $order = Order::latest('id')->first();
-
-        $this->actingAs($staf)->get(route('orders.show', $order))->assertOk();
-        $this->actingAs($staf)->patch(route('orders.payment.verify', $order))->assertRedirect();
-        $this->assertSame('lunas', $order->fresh()->payment_status);
-    }
-
-    public function test_bukti_bayar_memunculkan_pesanan_dan_staf_bisa_membenarkan(): void
-    {
-        Storage::fake('local');
-        $order = $this->placeOrder();
-
-        $this->post(route('pay.proof', $order->code), ['proof' => UploadedFile::fake()->image('bukti.jpg')])
-            ->assertRedirect(route('pay.show', $order->code));
-        $order->refresh();
-        $this->assertNotNull($order->payment_submitted_at);
+        $this->assertSame('menunggu_verifikasi', $order->status);
+        $this->assertSame('belum', $order->payment_status);
+        $this->assertEquals(90, $this->selada->fresh()->stock_kg);
         Storage::disk('local')->assertExists($order->payment_proof);
+        $this->get(route('pay.show', $order->code))->assertOk()->assertSee($order->code);
 
-        $staf = User::where('role', 'staf')->first();
-        $this->actingAs($staf)->get(route('orders.index', ['status' => 'semua', 'q' => $order->code]))->assertSee($order->code);
-        $this->actingAs($staf)->get(route('orders.show', $order))->assertOk()->assertSee('Pembayaran perlu dicek');
-        $this->actingAs($staf)->get(route('orders.proof', $order))->assertOk();
+        $this->actingAs($this->staf())->get(route('orders.index', ['status' => 'semua', 'q' => $order->code]))
+            ->assertSee($order->code)->assertSee('Menunggu verifikasi')->assertSee('Verifikasi');
+        $this->actingAs($this->staf())->get(route('orders.show', $order))->assertOk()->assertSee('Pembayaran benar')->assertSee('Tolak bukti');
+        $this->actingAs($this->staf())->get(route('orders.proof', $order))->assertOk();
+    }
+
+    public function test_pembayaran_benar_diproses_lunas_masuk_laporan_lalu_kirim_dan_selesai(): void
+    {
+        $order = $this->placeOrder();
+        $staf = $this->staf();
+
         $this->actingAs($staf)->patch(route('orders.payment.verify', $order))->assertRedirect();
+        $order->refresh();
+        $this->assertSame('diproses', $order->status);
+        $this->assertSame('lunas', $order->payment_status);
+        $this->assertSame(today()->toDateString(), $order->paid_at->toDateString());
 
-        $this->assertSame('lunas', $order->fresh()->payment_status);
+        $owner = User::where('role', 'pemilik')->first();
+        $this->actingAs($owner)->get(route('reports.index'))->assertOk()->assertSee($order->code);
+
+        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'dikirim'])->assertRedirect();
+        $this->actingAs($staf)->patch(route('orders.status', $order), ['status' => 'selesai'])->assertRedirect();
+        $this->assertSame('selesai', $order->fresh()->status);
+        $this->assertEquals(90, $this->selada->fresh()->stock_kg);
     }
 
-    public function test_bukti_ditolak_mengembalikan_ke_menunggu_pembayaran(): void
-    {
-        Storage::fake('local');
-        $order = $this->placeOrder();
-        $this->post(route('pay.proof', $order->code), ['proof' => UploadedFile::fake()->image('bukti.png')]);
-
-        $staf = User::where('role', 'staf')->first();
-        $this->actingAs($staf)->patch(route('orders.payment.reject', $order), ['reason' => 'Nominal kurang'])->assertRedirect();
-
-        $this->assertNull($order->fresh()->payment_submitted_at);
-        $this->get(route('pay.show', $order->code))->assertSee('Nominal kurang');
-    }
-
-    public function test_bukti_harus_gambar_atau_pdf(): void
+    public function test_tolak_bukti_mengembalikan_stok_dan_alasan_tampil_di_cek_pesanan(): void
     {
         $order = $this->placeOrder();
+        $staf = $this->staf();
 
-        $this->post(route('pay.proof', $order->code), ['proof' => UploadedFile::fake()->create('x.exe', 10)])
-            ->assertSessionHasErrors('proof');
+        $this->actingAs($staf)->patch(route('orders.payment.reject', $order), ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($staf)->patch(route('orders.payment.reject', $order), ['reason' => 'Nominal kurang Rp 10.000'])->assertRedirect();
+
+        $this->assertSame('ditolak', $order->fresh()->status);
+        $this->assertEquals(100, $this->selada->fresh()->stock_kg);
+
+        auth()->logout();
+        $this->post('/cek-pesanan', ['code' => $order->code, 'whatsapp' => '081299990001'])
+            ->assertOk()->assertSee('Nominal kurang Rp 10.000')->assertSee('Ditolak');
     }
 
-    public function test_halaman_bayar_tidak_bisa_dibuka_tanpa_sesi_pemesan(): void
+    public function test_pesanan_diproses_bisa_dibatalkan_dengan_alasan_dan_stok_kembali(): void
     {
+        $order = $this->placeOrder();
+        $staf = $this->staf();
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order));
+
+        $this->actingAs($staf)->patch(route('orders.cancel', $order), ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($staf)->patch(route('orders.cancel', $order), ['reason' => 'Pembeli minta batal'])->assertRedirect();
+
+        $this->assertSame('dibatalkan', $order->fresh()->status);
+        $this->assertEquals(100, $this->selada->fresh()->stock_kg);
+        // pesanan batal tidak dihitung sebagai pemasukan
+        $this->assertSame(0, Order::paid()->where('id', $order->id)->count());
+    }
+
+    public function test_tidak_bisa_verifikasi_dua_kali_atau_batalkan_pesanan_menunggu(): void
+    {
+        $order = $this->placeOrder();
+        $staf = $this->staf();
+
+        $this->actingAs($staf)->patch(route('orders.cancel', $order), ['reason' => 'Coba batalkan'])->assertSessionHasErrors('status');
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order));
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order))->assertSessionHasErrors('status');
+    }
+
+    public function test_stok_dicek_ulang_saat_bukti_diunggah(): void
+    {
+        $this->fillForm(10)->assertRedirect(route('pay.create'));
+        $this->selada->update(['stock_kg' => 4]);
+
+        $this->upload()->assertSessionHasErrors('qty.'.$this->selada->id);
+        $this->assertSame(0, Order::where('source', 'website')->whereHas('customer', fn ($q) => $q->where('whatsapp', '081299990001'))->count());
+        $this->assertEquals(4, $this->selada->fresh()->stock_kg);
+    }
+
+    public function test_bukti_harus_jpg_png_pdf_maksimal_2_mb(): void
+    {
+        $this->fillForm()->assertRedirect();
+
+        $this->upload(UploadedFile::fake()->create('x.exe', 10))->assertSessionHasErrors('proof');
+        $this->upload(UploadedFile::fake()->image('besar.jpg')->size(2100))->assertSessionHasErrors('proof');
+        $this->post('/bayar', [])->assertSessionHasErrors('proof');
+        $this->assertSame(0, Order::where('source', 'website')->whereHas('customer', fn ($q) => $q->where('whatsapp', '081299990001'))->count());
+
+        $this->upload(UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'))->assertRedirect();
+    }
+
+    public function test_halaman_bayar_tanpa_pesanan_kembali_ke_katalog(): void
+    {
+        $this->get(route('pay.create'))->assertRedirect(route('catalog'));
         $this->get(route('pay.show', Order::first()->code))->assertNotFound();
+    }
+
+    public function test_catat_pesanan_wa_wajib_bukti_dan_langsung_diproses_lunas(): void
+    {
+        $staf = $this->staf();
+        $customer = Customer::whereNotNull('area_id')->first();
+        $customer->update(['area_id' => Area::where('district', 'Kecamatan Dekat 2')->value('id')]);
+        $data = ['customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 30]];
+
+        $this->actingAs($staf)->post('/admin/pesanan', $data)->assertSessionHasErrors('proof');
+
+        $this->actingAs($staf)->post('/admin/pesanan', $data + ['proof' => UploadedFile::fake()->image('bukti.png')])->assertRedirect();
+        $order = Order::latest('id')->first();
+        $this->assertSame('diproses', $order->status);
+        $this->assertSame('lunas', $order->payment_status);
+        $this->assertSame('whatsapp', $order->source);
+        $this->assertEquals(70, $this->selada->fresh()->stock_kg);
     }
 
     public function test_bukti_hanya_bisa_dilihat_setelah_login(): void
     {
         $this->get(route('orders.proof', Order::first()))->assertRedirect(route('login'));
+    }
+
+    public function test_tampilan_staf_satu_tombol_utama_dan_kode_tidak_terpotong(): void
+    {
+        $order = $this->placeOrder();
+        $html = $this->actingAs($this->staf())->get(route('orders.index', ['status' => 'semua', 'q' => $order->code]))->getContent();
+
+        $this->assertStringContainsString('class="order-code"', $html);
+        $this->assertStringContainsString('class="order-items"', $html);
+        $this->assertStringNotContainsString('Tandai lunas', $html);
+        $this->assertStringNotContainsString('>Konfirmasi<', $html);
+        $this->assertSame(1, substr_count($html, '>Verifikasi</a>'));
+
+        $dash = $this->actingAs($this->staf())->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertStringContainsString('Pesanan perlu diverifikasi', $dash);
+        $this->assertStringNotContainsString('Bukti bayar perlu dicek', $dash);
     }
 }

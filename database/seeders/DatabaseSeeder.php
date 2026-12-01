@@ -94,13 +94,13 @@ class DatabaseSeeder extends Seeder
             $this->order($customers[$i % 5], $items, $date, 'selesai', $date, $i % 2 ? 'website' : 'whatsapp');
         }
 
-        // 5 pesanan aktif: 3 baru, 2 sudah dikonfirmasi
+        // 5 pesanan aktif: 3 menunggu verifikasi, 2 sudah diproses
         $next = Order::deliveryDates(2);
-        $this->order($customers[0], [[$selada, 20]], $next[0], 'baru', today(), 'website', 'Kirim sebelum jam 9 pagi');
-        $this->order($customers[1], [[$selada, 40], [$pakcoy, 30]], $next[0], 'baru', null, 'website');
-        $this->order($customers[2], [[$pakcoy, 25]], $next[1], 'baru', null, 'whatsapp');
-        $this->order($customers[3], [[$selada, 15], [$pakcoy, 10]], $next[0], 'dikonfirmasi', today(), 'website');
-        $this->order($customers[4], [[$selada, 30]], $next[1], 'dikonfirmasi', today(), 'whatsapp');
+        $this->order($customers[0], [[$selada, 20]], $next[0], 'menunggu_verifikasi', null, 'website', 'Kirim sebelum jam 9 pagi');
+        $this->order($customers[1], [[$selada, 40], [$pakcoy, 30]], $next[0], 'menunggu_verifikasi', null, 'website');
+        $this->order($customers[2], [[$pakcoy, 25]], $next[1], 'menunggu_verifikasi', null, 'whatsapp');
+        $this->order($customers[3], [[$selada, 15], [$pakcoy, 10]], $next[0], 'diproses', today(), 'website');
+        $this->order($customers[4], [[$selada, 30]], $next[1], 'diproses', today(), 'whatsapp');
 
         // Pengeluaran rutin 9 minggu terakhir
         foreach (range(0, 8) as $w) {

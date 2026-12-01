@@ -9,48 +9,37 @@
 ])
 
 <div class="row g-3 mb-3">
-    <div class="col-sm-6 col-xl-3"><div class="kpi feature">
-        <div class="kpi-label">Menunggu konfirmasi</div>
+    <div class="col-md-4"><div class="kpi feature">
+        <div class="kpi-label">Perlu diverifikasi</div>
         <div class="kpi-value">{{ $pending->count() }} pesanan</div>
+        <div class="small text-muted"><a class="text-white" href="{{ route('orders.index', ['status' => 'menunggu_verifikasi']) }}">Lihat daftar</a></div>
     </div></div>
-    <div class="col-sm-6 col-xl-3"><div class="kpi">
+    <div class="col-md-4"><div class="kpi">
         <div class="kpi-label">Kirim berikutnya</div>
         <div class="kpi-value">{{ $nextDate ? tgl($nextDate, 'j M') : '—' }}</div>
         <div class="small text-muted">{{ $nextDate ? $nextDeliveries->count().' pesanan · '.tgl($nextDate, 'l') : 'Belum ada jadwal' }}</div>
     </div></div>
-    <div class="col-sm-6 col-xl-3"><div class="kpi">
+    <div class="col-md-4"><div class="kpi">
         <div class="kpi-label">Meja siap panen</div>
         <div class="kpi-value">{{ $readyTables }} / {{ $totalTables }}</div>
         <div class="small text-muted">Estimasi ± {{ fmt_kg($readyTables * \App\Models\Product::KG_PER_TABLE) }}</div>
-    </div></div>
-    <div class="col-sm-6 col-xl-3"><div class="kpi {{ $checkCount ? 'attention' : '' }}">
-        <div class="kpi-label">Bukti bayar perlu dicek</div>
-        <div class="kpi-value">{{ $checkCount }} pesanan</div>
-        <div class="small text-muted"><a href="{{ route('orders.index', ['bayar' => 'cek', 'status' => 'semua']) }}">Lihat daftar</a></div>
     </div></div>
 </div>
 
 <div class="card mb-3"><div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="card-title mb-0">Pesanan menunggu konfirmasi</h2>
+        <h2 class="card-title mb-0">Pesanan perlu diverifikasi</h2>
         <a class="small" href="{{ route('orders.index') }}">Semua pesanan</a>
     </div>
     @if ($pending->isEmpty())
-        <p class="text-muted text-center py-4 mb-0">Semua pesanan sudah diproses.</p>
+        <p class="text-muted text-center py-4 mb-0">Tidak ada pesanan yang menunggu verifikasi.</p>
     @else
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Kode</th><th>Pembeli</th><th>Isi</th><th>Kirim</th><th class="text-end">Total</th><th class="text-end">Aksi</th></tr></thead>
+            <table class="table align-middle mb-0 order-table">
+                <thead><tr><th>Kode</th><th>Pembeli</th><th>Isi</th><th>Kirim</th><th class="text-end">Total</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
                 <tbody>
                     @foreach ($pending as $order)
-                        <tr>
-                            <td class="fw-bold">{{ $order->code }}</td>
-                            <td>{{ $order->customer->name }}<div class="small text-muted">{{ $order->customer->type }} · {{ ucfirst($order->source) }}</div></td>
-                            <td>{{ $order->itemsText() }}</td>
-                            <td class="text-nowrap">{{ tgl($order->delivery_date) }}</td>
-                            <td class="text-end text-nowrap">{{ rupiah($order->total) }}</td>
-                            <td>@include('partials.order-actions', ['order' => $order])</td>
-                        </tr>
+                        @include('partials.order-row', ['order' => $order])
                     @endforeach
                 </tbody>
             </table>
