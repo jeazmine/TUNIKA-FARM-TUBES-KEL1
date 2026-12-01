@@ -18,7 +18,7 @@ class HarvestController extends Controller
         $start = today()->startOfMonth();
 
         return view('harvests.index', [
-            'readyTables' => ProductionTable::with('product')->where('status', 'siap_panen')->orderBy('number')->get(),
+            'readyTables' => ProductionTable::with('product')->ready()->orderBy('number')->get(),
             'selected' => $request->query('meja'),
             'harvests' => Harvest::with('product', 'productionTable', 'user')->latest('harvested_at')->latest('id')->paginate(15),
             'monthTotals' => Product::orderBy('name')->get()->map(fn ($p) => [
@@ -31,11 +31,11 @@ class HarvestController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'production_table_id' => ['required', Rule::exists('production_tables', 'id')->where('status', 'siap_panen')],
+            'production_table_id' => ['required', Rule::exists('production_tables', 'id')->where(fn ($q) => $q->whereNotNull('product_id')->whereDate('planted_at', '<=', today()->subDays(ProductionTable::UMUR_PANEN_HARI)->toDateString()))],
             'harvested_at' => ['required', 'date', 'before_or_equal:today'],
             'weight_kg' => ['required', 'numeric', 'gt:0', 'max:100'],
         ], [
-            'production_table_id.exists' => 'Pilih meja yang statusnya siap panen.',
+            'production_table_id.exists' => 'Pilih meja yang sudah siap panen (umur tanaman minimal ' . ProductionTable::UMUR_PANEN_HARI . ' hari).',
             'weight_kg.max' => 'Bobot satu meja biasanya di bawah 100 kg. Periksa lagi.',
         ]);
 

@@ -46,25 +46,11 @@ class DatabaseSeeder extends Seeder
             ['Toko Sayur Bu Ani', 'Supplier', '081234567805', 'Jl. Melati No. 3'],
         ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'whatsapp' => $c[2], 'address' => $c[3], 'area_id' => $areas[$i % $areas->count()]->id]));
 
-        // 14 meja produksi: 7 siap panen, 3 tanam, 2 semai, 2 kosong
-        $layout = [
-            ['siap_panen', $selada, 30], ['siap_panen', $selada, 32], ['siap_panen', $selada, 30],
-            ['siap_panen', $selada, 29], ['siap_panen', $selada, 31], ['siap_panen', $pakcoy, 30],
-            ['siap_panen', $pakcoy, 28], ['tanam', $selada, 14], ['tanam', $selada, 10],
-            ['tanam', $pakcoy, 12], ['semai', $selada, 5], ['semai', $pakcoy, 4],
-            ['kosong', null, null], ['kosong', null, null],
-        ];
-        foreach ($layout as $i => [$status, $product, $age]) {
-            ProductionTable::create([
-                'number' => $i + 1,
-                'status' => $status,
-                'product_id' => $product?->id,
-                'planted_at' => $age ? today()->subDays($age) : null,
-            ]);
-        }
+        // 14 meja produksi: 5 siap panen, 6 tanam, 3 kosong
+        $this->call(ProductionTableSeeder::class);
 
         // Riwayat panen
-        $emptyTables = ProductionTable::where('status', 'kosong')->pluck('id');
+        $emptyTables = ProductionTable::empty()->pluck('id');
         foreach (range(0, 5) as $i) {
             Harvest::create([
                 'production_table_id' => $emptyTables[$i % 2],

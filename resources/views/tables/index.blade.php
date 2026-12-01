@@ -6,7 +6,7 @@
 
 <div class="row g-3 mb-3">
     @foreach (\App\Models\ProductionTable::STATUSES as $key => $label)
-        <div class="col-6 col-xl-3"><div class="kpi">
+        <div class="col-6 col-md-4"><div class="kpi">
             <div class="kpi-label">{{ $label }}</div>
             <div class="kpi-value">{{ $counts[$key] ?? 0 }} meja</div>
             @if ($key === 'siap_panen') <div class="small text-muted">Estimasi ± {{ fmt_kg(($counts[$key] ?? 0) * \App\Models\Product::KG_PER_TABLE) }}</div> @endif
@@ -20,7 +20,6 @@
         <div class="small text-muted d-flex flex-wrap gap-3">
             <span><i class="legend-dot" style="background: var(--tf-green)"></i>Siap panen</span>
             <span><i class="legend-dot" style="background: var(--tf-grow)"></i>Tanam</span>
-            <span><i class="legend-dot" style="background: var(--tf-seed)"></i>Semai</span>
             <span><i class="legend-dot" style="border: 1px dashed var(--tf-muted)"></i>Kosong</span>
         </div>
     </div>

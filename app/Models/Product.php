@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Product extends Model
 {
     /** Rata-rata hasil panen satu meja (kg), dari wawancara pemilik. */
-    public const KG_PER_TABLE = 30;
+    public const KG_PER_TABLE = ProductionTable::ESTIMASI_KG_PER_MEJA;
 
     protected $fillable = ['name', 'price_per_kg', 'stock_kg', 'min_stock_kg', 'is_active'];
 
@@ -37,9 +37,15 @@ class Product extends Model
         return $this->stock_kg < $this->min_stock_kg;
     }
 
+    /** Bentuk tanaman di gambar meja: pakcoy atau selada (bawaan). */
+    public function plantType(): string
+    {
+        return stripos($this->name, 'pakcoy') !== false ? 'pakcoy' : 'selada';
+    }
+
     /** Estimasi stok dari meja yang siap panen (meja × 30 kg). */
     public function estimatedFromTables(): float
     {
-        return $this->productionTables()->where('status', 'siap_panen')->count() * self::KG_PER_TABLE;
+        return $this->productionTables()->ready()->count() * self::KG_PER_TABLE;
     }
 }

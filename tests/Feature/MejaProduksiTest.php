@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\ProductionTable;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Status meja dihitung dari tanggal mulai tanam. */
+class MejaProduksiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    private function meja(?int $age): ProductionTable
+    {
+        $t = ProductionTable::query()->empty()->first() ?? ProductionTable::first();
+        $t->forceFill([
+            'product_id' => $age === null ? null : Product::first()->id,
+            'planted_at' => $age === null ? null : today()->subDays($age),
+        ])->save();
+
+        return $t->fresh();
+    }
+
+    public function test_status_dihitung_dari_umur(): void
+    {
+        $this->assertSame('kosong', $this->meja(null)->status);
+        $this->assertSame('tanam', $this->meja(0)->status);
+        $this->assertSame('tanam', $this->meja(44)->status);
+        $this->assertSame('siap_panen', $this->meja(45)->status);
+        $this->assertSame('siap_panen', $this->meja(60)->status);
+        $this->assertSame(45, ProductionTable::UMUR_PANEN_HARI);
+        $this->assertSame(30, ProductionTable::ESTIMASI_KG_PER_MEJA);
+    }
+
+    public function test_ukuran_tanaman_dan_perkiraan_panen(): void
+    {
+        $this->assertSame(0.0, (float) $this->meja(null)->plantScale());
+        $this->assertEqualsWithDelta(0.22, $this->meja(0)->plantScale(), 0.001);
+        $this->assertEqualsWithDelta(0.22 + 0.7 * (30 / 45), $this->meja(30)->plantScale(), 0.001);
+        $this->assertEquals(1.08, $this->meja(45)->plantScale());
+        $m = $this->meja(10);
+        $this->assertSame(today()->addDays(35)->toDateString(), $m->harvestDate()->toDateString());
+    }
+
+    public function test_seeder_meja_5_siap_6_tanam_3_kosong_tanpa_kata_semai(): void
+    {
+        $this->assertSame(14, ProductionTable::count());
+        $statuses = ProductionTable::all()->countBy('status');
+        $this->assertSame(5, $statuses['siap_panen']);
+        $this->assertSame(6, $statuses['tanam']);
+        $this->assertSame(3, $statuses['kosong']);
+        $this->assertSame(['kosong', 'tanam', 'siap_panen'], array_keys(ProductionTable::STATUSES));
+    }
+
+    public function test_form_ubah_hanya_menerima_kosong_dan_tanam(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+        $t = $this->meja(null);
+
+        $this->actingAs($staf)->put(route('tables.update', $t), ['status' => 'siap_panen', 'product_id' => Product::first()->id, 'planted_at' => today()->toDateString()])
+            ->assertSessionHasErrors('status');
+        $this->actingAs($staf)->put(route('tables.update', $t), ['status' => 'tanam', 'product_id' => Product::first()->id, 'planted_at' => today()->addDay()->toDateString()])
+            ->assertSessionHasErrors('planted_at');
+        $this->actingAs($staf)->put(route('tables.update', $t), ['status' => 'tanam', 'product_id' => Product::first()->id])
+            ->assertSessionHasErrors('planted_at');
+        $this->actingAs($staf)->put(route('tables.update', $t), ['status' => 'tanam', 'product_id' => Product::first()->id, 'planted_at' => today()->subDays(50)->toDateString()])
+            ->assertRedirect();
+        $this->assertSame('siap_panen', $t->fresh()->status);
+    }
+
+    public function test_dashboard_dan_stok_memakai_meja_siap_panen_dari_umur(): void
+    {
+        $owner = User::where('role', 'pemilik')->first();
+        $staf = User::where('role', 'staf')->first();
+        $this->actingAs($staf)->get(route('dashboard'))->assertOk()->assertSee('5 / 14')->assertSee('150 kg');
+        $this->actingAs($owner)->get(route('dashboard'))->assertOk();
+        $this->actingAs($owner)->get(route('reports.index'))->assertOk();
+        $this->assertSame(150.0, (float) Product::all()->sum(fn ($p) => $p->estimatedFromTables()));
+    }
+}
