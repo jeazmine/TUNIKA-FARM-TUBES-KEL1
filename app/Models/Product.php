@@ -43,9 +43,15 @@ class Product extends Model
         return stripos($this->name, 'pakcoy') !== false ? 'pakcoy' : 'selada';
     }
 
+    /** Nama pendek untuk label meja: "Selada" atau "Pakcoy". */
+    public function shortName(): string
+    {
+        return $this->plantType() === 'pakcoy' ? 'Pakcoy' : 'Selada';
+    }
+
     /** Estimasi stok dari meja yang siap panen (meja × 30 kg). */
     public function estimatedFromTables(): float
     {
-        return $this->productionTables()->ready()->count() * self::KG_PER_TABLE;
+        return $this->productionTables()->active()->ready()->count() * self::KG_PER_TABLE;
     }
 }
