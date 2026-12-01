@@ -330,3 +330,13 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
     .receipt, .receipt-after, .printer-led { animation: none; }
     .receipt-after { opacity: 1; }
 }
+
+/* ---------- gambar meja hidroponik ---------- */
+.meja-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.meja-svg .plant { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(var(--s, 0)); }
+.meja-siap .plant { animation: tfSway 3s ease-in-out infinite; }
+@keyframes tfSway {
+    0%, 100% { transform: scale(var(--s, 1.08)) rotate(-1.2deg); }
+    50% { transform: scale(var(--s, 1.08)) rotate(1.2deg); }
+}
+@media (prefers-reduced-motion: reduce) { .meja-siap .plant { animation: none; } }
