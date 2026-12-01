@@ -270,3 +270,23 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
     html.js-anim [data-load] { animation: none; }
     html.js-anim [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
+
+/* ---------- tampilan staf dan pemilik ---------- */
+.page-sub { font-size: .95rem; color: var(--tf-muted); }
+.order-table td { height: 3.6rem; }
+.order-code { white-space: nowrap; font-weight: 700; }
+.order-code a { color: inherit; text-decoration: none; }
+.order-code a:hover { text-decoration: underline; }
+.order-items { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.order-actions { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: nowrap; }
+.order-actions form { margin: 0; }
+.btn-act { min-width: 5.6rem; }
+.badge { white-space: nowrap; }
+.proof-thumb { display: inline-block; align-self: flex-start; border: 1px solid var(--tf-line); border-radius: .75rem; overflow: hidden; background: #fff; }
+.proof-thumb img { display: block; width: 240px; max-width: 100%; height: auto; max-height: 320px; object-fit: contain; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem 1.25rem; }
+.info-grid .wide { grid-column: 1 / -1; }
+.info-grid dt { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tf-muted); }
+.info-grid dd { margin: 0; }
+@media (max-width: 575.98px) { .info-grid { grid-template-columns: 1fr; } }
+.order-buyer { min-width: 10.5rem; white-space: nowrap; }

@@ -4,31 +4,31 @@
 @section('content')
 @include('partials.page-head', ['title' => 'Pengeluaran', 'sub' => 'Catat setiap biaya supaya laporan laba akurat'])
 
-<div class="row g-3">
-    <div class="col-xl-4">
+<div class="d-flex flex-column gap-3">
+    <div>
         <form method="POST" action="{{ route('expenses.store') }}" class="card" novalidate>
             @csrf
             <div class="card-body d-flex flex-column gap-3">
                 <h2 class="card-title mb-0">Tambah pengeluaran</h2>
-                @include('expenses._fields', ['expense' => null])
+                @include('expenses._fields', ['expense' => null, 'wide' => true])
                 <div><button class="btn btn-primary" type="submit">Simpan pengeluaran</button></div>
             </div>
         </form>
     </div>
-    <div class="col-xl-8">
+    <div>
         <div class="card"><div class="card-body">
             <form method="GET" class="row g-2 align-items-end mb-3">
-                <div class="col-md-6"><label class="form-label" for="q">Cari keterangan</label><input class="form-control" type="search" id="q" name="q" value="{{ $q }}" placeholder="Contoh: nutrisi"></div>
+                <div class="col-md-5"><label class="form-label" for="q">Cari keterangan</label><input class="form-control" type="search" id="q" name="q" value="{{ $q }}" placeholder="Contoh: nutrisi"></div>
                 <div class="col-md-4"><label class="form-label" for="kategori">Kategori</label>
                     <select class="form-select" id="kategori" name="kategori">
                         <option value="semua">Semua</option>
                         @foreach ($categories as $c)<option value="{{ $c }}" @selected($category === $c)>{{ $c }}</option>@endforeach
                     </select></div>
-                <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Cari</button></div>
+                <div class="col-md-3"><button class="btn btn-primary" type="submit">Cari</button></div>
             </form>
             <p class="small text-muted">{{ $expenses->total() }} catatan · total <strong class="num">{{ rupiah($total) }}</strong></p>
             <div class="table-responsive">
-                <table class="table align-middle" style="min-width: 680px">
+                <table class="table align-middle" style="min-width: 720px">
                     <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="text-end">Jumlah</th><th>Oleh</th>@if (auth()->user()->isPemilik())<th class="text-end">Aksi</th>@endif</tr></thead>
                     <tbody>
                         @forelse ($expenses as $e)
