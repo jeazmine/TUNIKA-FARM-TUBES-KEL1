@@ -130,4 +130,25 @@ class MejaProduksiTest extends TestCase
         $kosong = $this->meja(null);
         $this->assertStringNotContainsString('class="plant"', \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $kosong]));
     }
+
+    public function test_halaman_meja_urut_siap_tanam_kosong_dan_tanpa_semai(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+        $html = $this->actingAs($staf)->get(route('tables.index'))->assertOk()
+            ->assertSee('Mulai tanam')->assertSee('Estimasi ± ')->assertSee('perkiraan panen')
+            ->assertSee('Estimasi stok = jumlah meja siap panen × rata-rata 30 kg')->getContent();
+
+        $this->assertStringNotContainsStringIgnoringCase('semai', $html);
+        preg_match_all('/data-state="(\w+)"/', $html, $m);
+        $this->assertSame(array_merge(array_fill(0, 5, 'siap_panen'), array_fill(0, 6, 'tanam'), array_fill(0, 3, 'kosong')), $m[1]);
+        $this->assertSame(14, substr_count($html, 'class="meja-svg'));
+        $this->assertSame(11, substr_count($html, '>Panen</a>')); // blok Panen ikut dirender di kartu tanam, disembunyikan CSS sampai umur 45 hari
+        $this->assertSame(3, substr_count($html, '>Mulai tanam</button>'));
+
+        // tanam: yang paling dekat panen di atas (umur terbesar lebih dulu)
+        preg_match_all('/data-state="tanam" data-id="\d+" data-age="(\d+)"/', $html, $ages);
+        $sorted = $ages[1];
+        rsort($sorted, SORT_NUMERIC);
+        $this->assertSame($sorted, $ages[1]);
+    }
 }

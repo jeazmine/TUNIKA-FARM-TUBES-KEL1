@@ -12,11 +12,18 @@ class ProductionTableController extends Controller
 {
     public function index()
     {
-        $tables = ProductionTable::with('product')->orderBy('number')->get();
+        // Siap panen dulu, lalu tanam (paling dekat panen di atas), lalu kosong.
+        $tables = ProductionTable::with('product')->orderBy('number')->get()
+            ->sortBy(fn ($t) => [['siap_panen' => 0, 'tanam' => 1, 'kosong' => 2][$t->status], -($t->ageInDays() ?? 0), $t->number])
+            ->values();
 
         return view('tables.index', [
             'tables' => $tables,
             'counts' => $tables->countBy('status'),
+            'products' => Product::where('is_active', true)->orderBy('name')->get(),
+            'newlyPlanted' => session('baru_ditanam'),
+            'newlyHarvested' => session('baru_dipanen'),
+            'harvestedType' => session('baru_dipanen_tipe'),
         ]);
     }
 
