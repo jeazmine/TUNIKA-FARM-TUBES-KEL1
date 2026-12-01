@@ -134,6 +134,40 @@ class OrderService
         }
     }
 
+    /** Bukti ditolak, pembeli mengunggah ulang: stok ditahan lagi dan pesanan kembali menunggu verifikasi. */
+    public function resubmitProof(Order $order, UploadedFile $proof): void
+    {
+        $this->requireStatus($order, 'ditolak', 'diunggah ulang');
+        $order->load('items.product');
+        $path = $proof->store('bukti-bayar');
+
+        try {
+            DB::transaction(function () use ($order, $path) {
+                foreach ($order->items as $item) {
+                    $product = Product::lockForUpdate()->find($item->product_id);
+                    if (! $product || $product->stock_kg < $item->qty_kg) {
+                        throw ValidationException::withMessages(['proof' => 'Stok '.$item->product->name.' sudah tidak cukup. Silakan buat pesanan baru.']);
+                    }
+                }
+                foreach ($order->items as $item) {
+                    Product::whereKey($item->product_id)->decrement('stock_kg', $item->qty_kg);
+                }
+                $old = $order->payment_proof;
+                $order->update([
+                    'status' => 'menunggu_verifikasi', 'payment_proof' => $path,
+                    'payment_submitted_at' => now(), 'payment_reject_note' => null,
+                ]);
+                if ($old) {
+                    Storage::delete($old);
+                }
+                ActivityLog::record("Bukti bayar {$order->code} diunggah ulang", $order->customer->name);
+            });
+        } catch (\Throwable $e) {
+            Storage::delete($path);
+            throw $e;
+        }
+    }
+
     /** Pengiriman: diproses -> dikirim -> selesai. */
     public function changeStatus(Order $order, string $next): void
     {

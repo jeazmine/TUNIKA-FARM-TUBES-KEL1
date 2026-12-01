@@ -11,6 +11,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductionTableController;
 use App\Http\Controllers\Public\CatalogController;
+use App\Http\Controllers\Public\OrderStatusController;
 use App\Http\Controllers\Public\PaymentController;
 use App\Http\Controllers\Public\TrackOrderController;
 use App\Http\Controllers\ReportController;
@@ -26,6 +27,9 @@ Route::get('/bayar', [PaymentController::class, 'create'])->name('pay.create');
 Route::post('/bayar', [PaymentController::class, 'store'])->middleware('throttle:public-order')->name('pay.store');
 Route::get('/bayar/{code}', [PaymentController::class, 'show'])->name('pay.show');
 Route::get('/cek-pesanan', [TrackOrderController::class, 'index'])->name('track');
+Route::post('/cek-pesanan/lupa-kode', [TrackOrderController::class, 'forgot'])->middleware('throttle:track-order')->name('track.forgot');
+Route::get('/pesanan/{token}', [OrderStatusController::class, 'show'])->middleware('throttle:track-order')->name('order.status');
+Route::post('/pesanan/{token}/bukti', [OrderStatusController::class, 'resubmit'])->middleware('throttle:public-order')->name('order.resubmit');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'check'])->middleware('throttle:track-order')->name('track.check');
 
 /*

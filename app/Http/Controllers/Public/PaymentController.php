@@ -17,10 +17,10 @@ use Illuminate\Validation\ValidationException;
  */
 class PaymentController extends Controller
 {
-    /** Kode pesanan yang boleh dibuka sesi ini: baru memesan, atau lolos cek kode + WhatsApp. */
+    /** Struk /bayar/{kode} hanya boleh dibuka sesi yang baru membuat pesanan itu. */
     public static function allow(string $code): void
     {
-        session()->put('payable_orders', array_values(array_unique([...session('payable_orders', []), $code])));
+        session()->put('receipt_orders', array_values(array_unique([...session('receipt_orders', []), $code])));
     }
 
     /** Ringkasan pesanan + rekening + unggah bukti. */
@@ -102,7 +102,7 @@ class PaymentController extends Controller
     /** Pesanan yang sudah masuk: kode dan status verifikasi. */
     public function show(string $code)
     {
-        abort_unless(in_array($code, session('payable_orders', []), true), 404);
+        abort_unless(in_array($code, session('receipt_orders', []), true), 404);
 
         return view('public.ordered', [
             'order' => Order::with('items.product', 'customer')->where('code', $code)->firstOrFail(),

@@ -50,3 +50,13 @@ if (! function_exists('status_badge')) {
         };
     }
 }
+
+if (! function_exists('mask_whatsapp')) {
+    /** 081299990001 menjadi 0812****0001. */
+    function mask_whatsapp(?string $number): string
+    {
+        $n = (string) $number;
+
+        return strlen($n) > 8 ? substr($n, 0, 4).str_repeat('*', 4).substr($n, -4) : $n;
+    }
+}
