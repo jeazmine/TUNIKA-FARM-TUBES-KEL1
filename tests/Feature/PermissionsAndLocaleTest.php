@@ -59,7 +59,7 @@ class PermissionsAndLocaleTest extends TestCase
     {
         $staf = User::where('role', 'staf')->first();
         $owner = User::where('role', 'pemilik')->first();
-        $customer = Customer::create(['name' => 'Tanpa Pesanan', 'type' => 'Resto', 'whatsapp' => '081200000099', 'address' => 'Jl. Kosong No. 1']);
+        $customer = Customer::create(['name' => 'Tanpa Pesanan', 'whatsapp' => '081200000099', 'address' => 'Jl. Kosong No. 1']);
 
         $this->actingAs($staf)->get('/admin/pelanggan')->assertOk()->assertDontSee('>Hapus<', false);
         $this->actingAs($staf)->delete("/admin/pelanggan/{$customer->id}")->assertForbidden();

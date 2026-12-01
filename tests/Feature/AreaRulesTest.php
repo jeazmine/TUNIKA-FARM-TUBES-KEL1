@@ -157,27 +157,22 @@ class AreaRulesTest extends TestCase
     {
         $staf = User::where('role', 'staf')->first();
         $this->actingAs($staf)->post('/admin/pelanggan', [
-            'name' => 'Pelanggan Baru', 'type' => 'Resto', 'whatsapp' => '081277770001', 'address' => 'Jl. Baru No. 1',
+            'name' => 'Pelanggan Baru', 'whatsapp' => '081277770001', 'address' => 'Jl. Baru No. 1',
         ])->assertSessionHasErrors(['area_id' => 'Pilih kota dan kecamatan pelanggan.']);
     }
 
-    public function test_harga_sama_untuk_semua_jenis_pelanggan_dan_jenis_lama_tidak_berubah(): void
+    public function test_harga_sama_untuk_semua_pembeli(): void
     {
         $areaId = Area::where('district', 'Kecamatan Dekat 2')->value('id');
-        foreach (Customer::TYPES as $i => $type) {
-            $wa = '0812999900'.$i.'1';
-            Customer::create(['name' => "Pembeli $type", 'type' => $type, 'whatsapp' => $wa, 'address' => 'Jl. Lama No. 1']);
-
+        foreach (range(1, 3) as $i) {
             $this->post('/pesan', [
-                'name' => "Pembeli $type", 'whatsapp' => $wa, 'area_id' => $areaId,
-                'landmark' => 'Dekat warung', 'delivery_date' => Order::deliveryDates()[0],
+                'name' => "Pembeli $i", 'whatsapp' => '08129999000'.$i,
+                'area_id' => $areaId, 'landmark' => 'Dekat warung', 'delivery_date' => Order::deliveryDates()[0],
                 'qty' => [$this->selada->id => 10],
             ])->assertRedirect(route('pay.create'));
             $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')])->assertRedirect();
-
-            $this->assertSame($type, Customer::where('whatsapp', $wa)->value('type'));
         }
-        $this->assertSame(4, Order::where('total', 250000)->whereHas('customer', fn ($q) => $q->where('name', 'like', 'Pembeli %'))->count());
+        $this->assertSame(3, Order::where('total', 250000)->whereHas('customer', fn ($q) => $q->where('name', 'like', 'Pembeli %'))->count());
     }
 
     public function test_form_pembeli_tidak_menanyakan_jenis_dan_alamat_dibentuk_dari_pilihan(): void
@@ -185,7 +180,6 @@ class AreaRulesTest extends TestCase
         $this->order('Kecamatan Dekat 2', [$this->selada->id => 10], 'Pagar biru dekat masjid')->assertRedirect();
 
         $customer = Customer::where('whatsapp', '081299990001')->first();
-        $this->assertSame('Lainnya', $customer->type);
         $this->assertSame('Pagar biru dekat masjid, Kecamatan Dekat 2, Kota Contoh A', $customer->address);
         $this->assertSame(Area::where('district', 'Kecamatan Dekat 2')->value('id'), $customer->area_id);
     }
@@ -207,6 +201,7 @@ class AreaRulesTest extends TestCase
         // batas stok pada tiap kolom jumlah harus valid, karena skrip memakainya untuk mengisi minimal otomatis
         $this->assertSame(\App\Models\Product::where('is_active', true)->count(), preg_match_all('/id="qty-\d+"[^>]*?\smax="\d+(\.\d+)?"/s', $html));
         $this->assertStringNotContainsString('name="type"', $html);
+        $this->assertStringNotContainsString('Resto', $html);
         $this->assertStringNotContainsString('Gulir ke bawah', $html);
     }
 }
