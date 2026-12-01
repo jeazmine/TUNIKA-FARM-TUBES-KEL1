@@ -41,6 +41,8 @@ class HarvestController extends Controller
 
         $table = ProductionTable::with('product')->find($data['production_table_id']);
 
+        $plantType = $table->product->plantType();
+
         DB::transaction(function () use ($data, $table) {
             Harvest::create($data + ['product_id' => $table->product_id, 'user_id' => auth()->id()]);
             Product::whereKey($table->product_id)->increment('stock_kg', $data['weight_kg']);
@@ -48,7 +50,10 @@ class HarvestController extends Controller
             $table->update(['status' => 'kosong', 'product_id' => null, 'planted_at' => null]);
         });
 
-        return redirect()->route('harvests.index')
-            ->with('success', "Stok {$table->product->name} bertambah ".fmt_kg($data['weight_kg']).'.');
+        // Kembali ke halaman meja supaya tanamannya terlihat menyusut dan meja jadi kosong.
+        return redirect()->route('tables.index')
+            ->with('success', "Panen {$table->label()} tercatat. Stok {$table->product->name} bertambah ".fmt_kg($data['weight_kg']).'.')
+            ->with('baru_dipanen', $table->id)
+            ->with('baru_dipanen_tipe', $plantType);
     }
 }

@@ -151,4 +151,32 @@ class MejaProduksiTest extends TestCase
         rsort($sorted, SORT_NUMERIC);
         $this->assertSame($sorted, $ages[1]);
     }
+
+    public function test_animasi_tanam_dan_panen_hanya_di_meja_yang_baru_berubah(): void
+    {
+        foreach (['staf', 'pemilik'] as $role) {
+            $user = User::where('role', $role)->first();
+            $t = $this->meja(null);
+
+            $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id]);
+            $html = $this->actingAs($user)->get(route('tables.index'))->getContent();
+            $this->assertSame(1, substr_count($html, 'meja-anim-tanam'));
+
+            // setelah dimuat ulang tanpa flash, animasi hilang
+            $this->assertStringNotContainsString('meja-anim-tanam', $this->actingAs($user)->get(route('tables.index'))->getContent());
+
+            // panen meja siap panen
+            $ready = ProductionTable::ready()->first();
+            $stock = Product::find($ready->product_id)->stock_kg;
+            $this->actingAs($user)->post(route('harvests.store'), ['production_table_id' => $ready->id, 'harvested_at' => today()->toDateString(), 'weight_kg' => 28.5])
+                ->assertRedirect(route('tables.index'))->assertSessionHas('baru_dipanen', $ready->id);
+            $this->assertEquals($stock + 28.5, Product::find($ready->product_id)->stock_kg);
+            $this->assertSame('kosong', $ready->fresh()->status);
+
+            $html = $this->actingAs($user)->get(route('tables.index'))->getContent();
+            $this->assertSame(1, substr_count($html, 'meja-anim-panen'));
+            $this->assertSame(24, substr_count($html, 'class="plant"') - 24 * ProductionTable::query()->whereNotNull('product_id')->count());
+            $this->assertStringNotContainsString('meja-anim-panen', $this->actingAs($user)->get(route('tables.index'))->getContent());
+        }
+    }
 }

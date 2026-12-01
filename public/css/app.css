@@ -353,3 +353,13 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
 .meja-card[data-state="siap_panen"] .meja-badge { background: var(--tf-green); color: #fff; }
 .meja-card .when-tanam, .meja-card .when-siap { display: none; }
 .meja-card[data-state="tanam"] .when-tanam, .meja-card[data-state="siap_panen"] .when-siap { display: block; }
+
+/* ---------- animasi tanam dan panen ---------- */
+.meja-anim-tanam .plant { transform: scale(0); animation: tfGrow .9s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.meja-anim-panen .plant { transform: scale(0); animation: tfShrink .6s ease-in both; animation-delay: calc(var(--i, 0) * 25ms); }
+@keyframes tfGrow { from { transform: scale(0); } to { transform: scale(var(--s, 1)); } }
+@keyframes tfShrink { from { transform: scale(1.08); } to { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .meja-anim-tanam .plant { animation: none; transform: scale(var(--s, 1)); }
+    .meja-anim-panen .plant { animation: none; transform: scale(0); }
+}
