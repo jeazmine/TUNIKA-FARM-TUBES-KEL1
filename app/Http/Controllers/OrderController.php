@@ -109,7 +109,7 @@ class OrderController extends Controller
     {
         $orders->verifyPayment($order);
 
-        return redirect()->route('orders.show', $order)->with('success', "Pembayaran {$order->code} dibenarkan. Pesanan diproses dan tercatat sebagai pemasukan.");
+        return redirect()->route('orders.show', $order)->with('success', 'Pembayaran dikonfirmasi. Kabari pelanggan?')->with('kabari', true);
     }
 
     public function rejectPayment(Request $request, Order $order, OrderService $orders)

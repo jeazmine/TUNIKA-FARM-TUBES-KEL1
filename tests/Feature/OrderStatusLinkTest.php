@@ -90,4 +90,34 @@ class OrderStatusLinkTest extends TestCase
         $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '081200000000'])->assertOk()->assertSee('Belum ada pesanan dengan nomor ini');
         $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '123'])->assertSessionHasErrors('forgot_wa');
     }
+
+    public function test_tombol_wa_memakai_nomor_62_dan_template_status(): void
+    {
+        $order = $this->placeOrder();
+        $staf = \App\Models\User::where('role', 'staf')->first();
+
+        // menunggu verifikasi: belum ada template
+        $this->actingAs($staf)->get(route('orders.show', $order))->assertDontSee('Kabari pelanggan via WA');
+
+        $this->actingAs($staf)->patch(route('orders.payment.verify', $order))
+            ->assertRedirect(route('orders.show', $order))->assertSessionHas('success', 'Pembayaran dikonfirmasi. Kabari pelanggan?');
+        $order->refresh();
+
+        $url = $order->whatsappUrl();
+        $this->assertStringStartsWith('https://wa.me/6281299990001?text=', $url);
+        $text = urldecode(substr($url, strlen('https://wa.me/6281299990001?text=')));
+        $this->assertStringContainsString("Halo Warung Uji", $text);
+        $this->assertStringContainsString("pesanan {$order->code} sudah kami terima", $text);
+        $this->assertStringContainsString(url('/pesanan/'.$order->track_token), $text);
+        $this->actingAs($staf)->get(route('orders.show', $order))->assertSee('Kabari pelanggan via WA')->assertSee('target="_blank"', false);
+
+        $order->update(['status' => 'dikirim']);
+        $this->assertStringContainsString('dalam perjalanan', urldecode($order->fresh()->whatsappUrl()));
+
+        $order->update(['status' => 'ditolak', 'payment_reject_note' => 'Nominal kurang']);
+        $this->assertStringContainsString('Nominal kurang', urldecode($order->fresh()->whatsappUrl()));
+
+        $order->update(['status' => 'selesai']);
+        $this->assertNull($order->fresh()->whatsappUrl());
+    }
 }
