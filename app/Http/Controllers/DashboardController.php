@@ -15,7 +15,7 @@ class DashboardController extends Controller
     public function index()
     {
         $products = Product::where('is_active', true)->withCount([
-            'productionTables as ready_tables' => fn ($q) => $q->ready(),
+            'productionTables as ready_tables' => fn ($q) => $q->active()->ready(),
         ])->orderBy('name')->get();
 
         return auth()->user()->isPemilik()
@@ -82,8 +82,13 @@ class DashboardController extends Controller
             'pending' => $pending,
             'nextDate' => $nextDate,
             'nextDeliveries' => $nextDeliveries,
-            'readyTables' => ProductionTable::ready()->count(),
-            'totalTables' => ProductionTable::count(),
+            'readyTables' => ProductionTable::active()->ready()->count(),
+            'totalTables' => ProductionTable::active()->count(),
+            'tableSummary' => $products->sortBy(fn ($p) => $p->plantType() === 'pakcoy')->values()->map(fn ($p) => [
+                'name' => $p->shortName(),
+                'ready' => $p->ready_tables,
+                'kg' => $p->ready_tables * Product::KG_PER_TABLE,
+            ]),
             'products' => $products,
         ]);
     }

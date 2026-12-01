@@ -18,10 +18,11 @@
                         <select class="form-select @error('production_table_id') is-invalid @enderror" id="production_table_id" name="production_table_id">
                             <option value="">Pilih meja siap panen…</option>
                             @foreach ($readyTables as $t)
-                                <option value="{{ $t->id }}" @selected(old('production_table_id', $selected) == $t->id)>{{ $t->label() }} · {{ $t->product?->name }}</option>
+                                <option value="{{ $t->id }}" @selected(old('production_table_id', $selected) == $t->id)>{{ $t->fullLabel() }}</option>
                             @endforeach
                         </select>
                         @error('production_table_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <div class="form-text">Sayur hasil panen otomatis mengikuti jenis meja.</div>
                     </div>
                     <div class="row g-3">
                         <div class="col-sm-6">

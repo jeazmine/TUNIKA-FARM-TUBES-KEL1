@@ -90,7 +90,7 @@ class MejaProduksiTest extends TestCase
     {
         $owner = User::where('role', 'pemilik')->first();
         $staf = User::where('role', 'staf')->first();
-        $this->actingAs($staf)->get(route('dashboard'))->assertOk()->assertSee('5 / 14')->assertSee('150 kg');
+        $this->actingAs($staf)->get(route('dashboard'))->assertOk()->assertSee('5 / 20')->assertSee('Selada 5 siap panen · Pakcoy 0 siap panen')->assertSee('Selada 150 kg · Pakcoy 0 kg');
         $this->actingAs($owner)->get(route('dashboard'))->assertOk();
         $this->actingAs($owner)->get(route('reports.index'))->assertOk();
         $this->assertSame(150.0, (float) Product::all()->sum(fn ($p) => $p->estimatedFromTables()));
@@ -187,6 +187,33 @@ class MejaProduksiTest extends TestCase
         $this->assertSame(13, substr_count($html, '<article class="meja-card"'));
         $this->assertStringNotContainsString($kosong->label().'</h3>', $html);
         $this->assertSame(1, preg_match('/data-count="kosong">2</', $html));
+    }
+
+    public function test_input_panen_menampilkan_sayur_dan_meja_siap_panen_saja(): void
+    {
+        $staf = User::where('role', 'staf')->first();
+        $pakcoy = ProductionTable::where('product_id', Product::forType('pakcoy')->id)->whereNotNull('planted_at')->first();
+        $pakcoy->update(['planted_at' => today()->subDays(47)]);
+
+        $html = $this->actingAs($staf)->get(route('harvests.index'))->assertOk()->getContent();
+        preg_match_all('/<option value="\d+"[^>]*>((?:Selada|Pakcoy) · Meja \d+)<\/option>/', $html, $m);
+        $this->assertCount(6, $m[1]); // 5 selada + 1 pakcoy yang sudah 47 hari
+        $this->assertContains('Pakcoy · Meja '.str_pad($pakcoy->number, 2, '0', STR_PAD_LEFT), $m[1]);
+        $this->assertStringNotContainsString('name="product_id"', $html); // sayur tidak dipilih manual
+
+        $stock = Product::forType('pakcoy')->stock_kg;
+        $this->actingAs($staf)->post(route('harvests.store'), ['production_table_id' => $pakcoy->id, 'harvested_at' => today()->toDateString(), 'weight_kg' => 20])
+            ->assertRedirect(route('tables.index', ['sayur' => 'pakcoy']));
+        $this->assertEquals($stock + 20, Product::forType('pakcoy')->stock_kg);
+        $this->assertSame('kosong', $pakcoy->fresh()->status);
+        $this->assertSame(Product::forType('pakcoy')->id, $pakcoy->fresh()->product_id); // jenis meja tetap pakcoy
+
+        // meja yang belum siap atau sudah dinonaktifkan ditolak
+        $tanam = ProductionTable::where('product_id', Product::forType('selada')->id)->get()->firstWhere('status', 'tanam');
+        $this->actingAs($staf)->post(route('harvests.store'), ['production_table_id' => $tanam->id, 'harvested_at' => today()->toDateString(), 'weight_kg' => 5])->assertSessionHasErrors('production_table_id');
+        $siap = ProductionTable::ready()->first();
+        $siap->update(['is_active' => false]);
+        $this->actingAs($staf)->post(route('harvests.store'), ['production_table_id' => $siap->id, 'harvested_at' => today()->toDateString(), 'weight_kg' => 5])->assertSessionHasErrors('production_table_id');
     }
 
     public function test_pilihan_sayur_di_url_memisahkan_daftar_meja(): void
