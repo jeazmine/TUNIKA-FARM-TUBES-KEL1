@@ -86,4 +86,23 @@ class MejaProduksiTest extends TestCase
         $this->actingAs($owner)->get(route('reports.index'))->assertOk();
         $this->assertSame(150.0, (float) Product::all()->sum(fn ($p) => $p->estimatedFromTables()));
     }
+
+    public function test_mulai_tanam_cepat_memakai_tanggal_hari_ini_untuk_staf_dan_pemilik(): void
+    {
+        foreach (['staf', 'pemilik'] as $role) {
+            $user = User::where('role', $role)->first();
+            $t = $this->meja(null);
+
+            $this->actingAs($user)->post(route('tables.plant', $t), [])->assertSessionHasErrors('product_id');
+            $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id])
+                ->assertRedirect(route('tables.index'))->assertSessionHas('baru_ditanam', $t->id);
+
+            $t->refresh();
+            $this->assertSame(today()->toDateString(), $t->planted_at->toDateString());
+            $this->assertSame('tanam', $t->status);
+
+            // meja yang sudah ditanami tidak bisa ditimpa lewat tombol cepat
+            $this->actingAs($user)->post(route('tables.plant', $t), ['product_id' => Product::first()->id])->assertSessionHasErrors('product_id');
+        }
+    }
 }

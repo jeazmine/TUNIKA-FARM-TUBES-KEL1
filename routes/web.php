@@ -62,6 +62,7 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::get('/meja', [ProductionTableController::class, 'index'])->name('tables.index');
     Route::get('/meja/{table}/ubah', [ProductionTableController::class, 'edit'])->name('tables.edit');
     Route::put('/meja/{table}', [ProductionTableController::class, 'update'])->name('tables.update');
+    Route::post('/meja/{table}/tanam', [ProductionTableController::class, 'plant'])->name('tables.plant');
 
     Route::get('/panen', [HarvestController::class, 'index'])->name('harvests.index');
     Route::post('/panen', [HarvestController::class, 'store'])->name('harvests.store');
