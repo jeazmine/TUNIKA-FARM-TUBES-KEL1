@@ -6,10 +6,21 @@
     $umur = \App\Models\ProductionTable::UMUR_PANEN_HARI;
     $kg = \App\Models\ProductionTable::ESTIMASI_KG_PER_MEJA;
 @endphp
-@include('partials.page-head', ['title' => 'Meja produksi', 'sub' => $tables->count().' meja hidroponik'])
+@include('partials.page-head', ['title' => 'Meja produksi', 'sub' => $tables->count().' meja '.$current['name']])
+
+<div class="seg mb-3" role="group" aria-label="Pilih sayur">
+    @foreach ($choices as $c)
+        <a class="seg-btn {{ $c['key'] === $current['key'] ? 'active' : '' }}" href="{{ route('tables.index', ['sayur' => $c['key']]) }}" @if ($c['key'] === $current['key']) aria-current="page" @endif>{{ $c['name'] }} · {{ $c['count'] }} meja</a>
+    @endforeach
+</div>
 
 @error('product_id') <div class="alert alert-danger" role="alert">{{ $message }}</div> @enderror
 
+@if ($tables->isEmpty())
+    <div class="card"><div class="card-body text-center py-5">
+        <p class="mb-0 fw-semibold">Belum ada meja untuk {{ $current['name'] }}</p>
+    </div></div>
+@else
 <div class="row g-3 mb-3" id="mejaSummary">
     <div class="col-6 col-md-4"><div class="kpi">
         <div class="kpi-label">Kosong</div>
@@ -22,7 +33,7 @@
     <div class="col-12 col-md-4"><div class="kpi feature">
         <div class="kpi-label">Siap panen</div>
         <div class="kpi-value"><span data-count="siap_panen">{{ $counts['siap_panen'] ?? 0 }}</span> meja</div>
-        <div class="small text-muted">Estimasi ± <span data-estimate>{{ ($counts['siap_panen'] ?? 0) * $kg }}</span> kg</div>
+        <div class="small text-muted">Estimasi ± <span data-estimate>{{ ($counts['siap_panen'] ?? 0) * $kg }}</span> kg {{ $current['product']?->shortName() }}</div>
     </div></div>
 </div>
 
@@ -61,14 +72,9 @@
                 </div>
 
                 @if ($status === 'kosong')
-                    <div class="small text-muted">Belum ditanami · siap diisi</div>
+                    <div class="small text-muted">Belum ditanami · siap diisi {{ $table->product->shortName() }}</div>
                     <form method="POST" action="{{ route('tables.plant', $table) }}" class="d-flex flex-column gap-2">
                         @csrf
-                        <label class="visually-hidden" for="sayur-{{ $table->id }}">Sayur untuk {{ $table->label() }}</label>
-                        <select class="form-select form-select-sm" id="sayur-{{ $table->id }}" name="product_id" required>
-                            <option value="">Pilih sayur…</option>
-                            @foreach ($products as $product)<option value="{{ $product->id }}">{{ $product->name }}</option>@endforeach
-                        </select>
                         <button type="submit" class="btn btn-sm btn-primary text-nowrap">Mulai tanam</button>
                     </form>
                 @else
@@ -92,6 +98,7 @@
     </div>
     <p class="small text-muted mt-3 mb-0">Estimasi stok = jumlah meja siap panen × rata-rata {{ $kg }} kg. Setelah panen, isi bobot asli di Input Panen supaya stok tidak lagi berupa perkiraan.</p>
 </div></div>
+@endif
 @endsection
 
 @if (app()->environment('local'))
@@ -101,6 +108,7 @@
     (function () {
         const UMUR = {{ $umur }}, KG = {{ $kg }};
         const slider = document.getElementById('simDays'), out = document.getElementById('simOut');
+        if (!slider) return;
         const names = { tanam: 'Tanam', siap_panen: 'Siap panen' };
         const cards = [...document.querySelectorAll('.meja-card')].filter(c => c.dataset.age !== '');
         const scale = age => age >= UMUR ? 1.08 : +(0.22 + 0.7 * age / UMUR).toFixed(3);
