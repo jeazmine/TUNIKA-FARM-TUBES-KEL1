@@ -1,4 +1,11 @@
+{{-- anim: null, 'tanam' (baru ditanam) atau 'panen' (baru dipanen). tipe: paksa bentuk tanaman. --}}
+@props(['meja', 'anim' => null, 'tipe' => null])
 @php
+    $bentuk = $tipe ?? $meja->product?->plantType() ?? 'selada';
+    // Saat animasi panen, meja sudah kosong tetapi tanaman digambar penuh dulu lalu menyusut.
+    $scale = $anim === 'panen' ? 1.08 : $meja->plantScale();
+    $ready = $anim === null && $meja->status === 'siap_panen';
+
     // Empat pipa bertingkat ke depan: pipa belakang lebih pendek, pipa depan lebih lebar dan lebih tebal.
     $pipes = [
         ['y' => 48, 'x' => 76, 'w' => 148, 'h' => 8, 'k' => 0.72],

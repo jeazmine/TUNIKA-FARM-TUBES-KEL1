@@ -216,6 +216,25 @@ class MejaProduksiTest extends TestCase
         $this->actingAs($staf)->post(route('harvests.store'), ['production_table_id' => $siap->id, 'harvested_at' => today()->toDateString(), 'weight_kg' => 5])->assertSessionHasErrors('production_table_id');
     }
 
+    public function test_halaman_meja_terbuka_untuk_pemilik_dan_staf(): void
+    {
+        foreach (['pemilik', 'staf'] as $role) {
+            $user = User::where('role', $role)->first();
+            $this->actingAs($user)->get('/admin/meja')->assertOk()->assertSee('meja-svg');
+            $this->actingAs($user)->get('/admin/meja?sayur=pakcoy')->assertOk()->assertSee('meja-svg');
+        }
+    }
+
+    public function test_komponen_meja_jalan_hanya_dengan_meja_dan_anim(): void
+    {
+        $t = $this->meja(null);
+        foreach ([null, 'tanam', 'panen'] as $anim) {
+            $html = \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" :anim="$a" />', ['m' => $t, 'a' => $anim]);
+            $this->assertStringContainsString('<svg', $html);
+        }
+        $this->assertStringContainsString('<svg', \Illuminate\Support\Facades\Blade::render('<x-meja-hidroponik :meja="$m" />', ['m' => $t]));
+    }
+
     public function test_pilihan_sayur_di_url_memisahkan_daftar_meja(): void
     {
         $staf = User::where('role', 'staf')->first();
