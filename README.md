@@ -1,13 +1,13 @@
 # Tunika Farm — Aplikasi Pemesanan & Pengelolaan Kebun Hidroponik
 
 Tugas Besar Pengembangan Aplikasi Website (Laravel).
-Mitra UMKM: **Tunika Farm**, penjual sayur hidroponik (selada keriting hijau dan pakcoy) dengan 14 meja produksi.
+Mitra UMKM: **Tunika Farm**, penjual sayur hidroponik (selada keriting hijau dan pakcoy).
 
 ## Masalah yang diselesaikan
 
 Dari wawancara dengan pemilik:
 
-1. Pesanan masih masuk lewat WhatsApp, sehingga contact person kewalahan saat musim ramai.
+1. Pesanan masuk lewat WhatsApp, sehingga contact person kewalahan saat musim ramai.
 2. Stok dihitung dengan estimasi (jumlah meja × rata-rata bobot) dan dicatat manual di Excel.
 3. Pernah salah catat waktu pengiriman.
 4. Pencatatan keuangan paling dibutuhkan: laporan baru direkap bulanan dan sering ada yang terlewat.
@@ -16,12 +16,70 @@ Dari wawancara dengan pemilik:
 
 | Aktor | Kebutuhan utama | Hak akses |
 |---|---|---|
-| **Pemilik** | Melihat laporan penjualan, laba, dan stok | Semua data, laporan keuangan + export, produk & harga, kelola pengguna |
-| **Staf** | Mengurus pesanan, panen, dan pengeluaran harian | Pesanan, jadwal kirim, meja produksi, panen, pengeluaran, pelanggan |
-| **Pembeli** (tanpa login) | Memesan sayur dan mengecek status | Katalog, form pesan, cek pesanan dengan kode + nomor WA |
+| **Pemilik** | Melihat laporan penjualan, laba, dan stok | Semua halaman staf, ditambah laporan + export, produk & harga, area pengiriman, pengguna, tambah/nonaktifkan meja, ubah/hapus pengeluaran, hapus pelanggan |
+| **Staf** | Mengurus pesanan, panen, dan pengeluaran harian | Pesanan, jadwal kirim, meja produksi, input panen, pengeluaran (lihat dan tambah), pelanggan (lihat, tambah, ubah) |
+| **Pembeli** (tanpa login) | Memesan sayur dan memantau pesanan | Katalog, form pesan, halaman bayar, struk, link status, cek pesanan, lupa kode |
 
-Pemilik dan staf wajib login. Staf yang membuka halaman pemilik akan mendapat halaman **Akses ditolak (403)**,
-karena dibatasi middleware `role:pemilik` (`app/Http/Middleware/RoleMiddleware.php`).
+Pemilik dan staf wajib login. Staf yang membuka halaman pemilik mendapat halaman **Akses ditolak (403)**,
+dibatasi middleware `role:pemilik` (`app/Http/Middleware/RoleMiddleware.php`).
+
+## Alur pesanan
+
+Pembeli **wajib mengunggah bukti transfer**. Pesanan baru tersimpan di database setelah bukti diunggah;
+sebelum itu datanya hanya ada di sesi pembeli. Sejak tersimpan, stok langsung ditahan.
+
+```mermaid
+stateDiagram-v2
+    [*] --> menunggu_verifikasi : pembeli unggah bukti
+    menunggu_verifikasi --> diproses : staf membenarkan pembayaran
+    menunggu_verifikasi --> ditolak : bukti ditolak (alasan wajib)
+    ditolak --> menunggu_verifikasi : pembeli unggah ulang
+    diproses --> dikirim
+    diproses --> dibatalkan : alasan wajib
+    dikirim --> selesai
+```
+
+- Saat **ditolak** atau **dibatalkan**, stok dikembalikan.
+- Pesanan WhatsApp dicatat staf beserta bukti bayarnya dan langsung berstatus **diproses**.
+- Pemasukan dihitung sejak pembayaran dibenarkan, berdasarkan tanggal bayar. Pesanan ditolak atau dibatalkan tidak dihitung.
+
+## Aturan pesanan
+
+- Harga per kg **sama untuk semua pembeli**.
+- Minimal dihitung dari **total kg** semua sayur dalam satu pesanan, tergantung jarak area:
+  - jarak **sampai 20 km** (termasuk tepat 20 km): minimal **10 kg**
+  - jarak **di atas 20 km**: minimal **50 kg**
+- Jumlah bebas (boleh 1 angka di belakang koma, misalnya 10,5 kg) selama tidak melebihi stok.
+- Pengiriman hanya **Senin, Rabu, Jumat**.
+- Pembeli dikenali dari nomor WhatsApp (format `+62`, `62`, dan `08` disamakan).
+- Harga disimpan juga di `order_items.price_per_kg`, jadi perubahan harga tidak mengubah pesanan lama.
+
+## Meja produksi
+
+- Dipisah per sayur: **meja selada** dan **meja pakcoy**, dengan penomoran masing-masing. Data awal: 14 meja selada dan 6 meja pakcoy.
+- Satu meja hanya bisa ditanami sayur sesuai jenisnya.
+- Tiga status, dihitung otomatis dari tanggal mulai tanam:
+
+| Status | Syarat |
+|---|---|
+| Kosong | belum ada tanggal mulai tanam |
+| Tanam | umur tanaman kurang dari 45 hari |
+| Siap panen | umur tanaman 45 hari atau lebih |
+
+- Estimasi stok = jumlah meja siap panen × **30 kg**.
+- **Input Panen** hanya menawarkan meja siap panen. Stok bertambah sesuai bobot asli, lalu meja kembali kosong.
+- Setiap meja digambar sebagai rak hidroponik (SVG) yang tanamannya membesar sesuai umur.
+- Pemilik bisa menambah meja (1–20 sekaligus) dan menonaktifkan meja kosong yang tidak dipakai.
+- Saat `APP_ENV=local` ada slider simulasi waktu untuk demo. Slider hanya mengubah tampilan.
+
+## Fitur pembeli
+
+- Form pesan bertahap tanpa login, lalu halaman bayar (rekening atau QRIS) untuk unggah bukti (JPG, PNG, atau PDF, maksimal 2 MB).
+- **Struk pesanan** dengan tombol salin kode dan **unduh PNG**.
+- **Link status unik** per pesanan (`/pesanan/{token}`), tanpa login. Di sini pembeli juga mengunggah ulang bukti yang ditolak.
+- **Cek pesanan** dengan kode + nomor WhatsApp. Pesanan terakhir diingat di browser pembeli.
+- **Lupa kode**: cukup masukkan nomor WhatsApp.
+- **Notifikasi WhatsApp**: staf menekan tombol "Kabari pelanggan via WA", yang membuka WhatsApp dengan pesan siap kirim. Pesan tidak terkirim otomatis. Teksnya ada di `config/tunika.php`.
 
 ## Sepuluh fitur wajib
 
@@ -29,11 +87,11 @@ karena dibatasi middleware `role:pemilik` (`app/Http/Middleware/RoleMiddleware.p
 |---|---|---|
 | 01 | Login dan manajemen sesi | `Auth/LoginController`, middleware `auth` dan `guest`, logout + regenerasi sesi |
 | 02 | Dua peran dengan hak akses berbeda | Kolom `users.role`, `RoleMiddleware`, menu sidebar berbeda |
-| 03 | CRUD minimal 3 data master | Produk, Pelanggan, Pengguna, Pengeluaran (+ Meja produksi) |
-| 04 | Satu alur transaksi inti + status | Pesanan: Baru → Dikonfirmasi → Dikirim → Selesai (atau Ditolak / Dibatalkan), plus status bayar |
-| 05 | Perhitungan otomatis | Total pesanan, stok berkurang saat konfirmasi dan kembali saat batal, stok bertambah saat panen, estimasi stok dari meja, laba = pemasukan − pengeluaran |
+| 03 | CRUD minimal 3 data master | Produk, Pelanggan, Area pengiriman, Pengguna, Pengeluaran |
+| 04 | Satu alur transaksi inti + status | Pesanan: menunggu verifikasi → diproses → dikirim → selesai (atau ditolak / dibatalkan) |
+| 05 | Perhitungan otomatis | Total pesanan, stok ditahan dan dikembalikan, stok bertambah saat panen, status meja dari umur tanaman, laba = pemasukan − pengeluaran |
 | 06 | Laporan + export CSV/PDF | `ReportController` (CSV dengan `fputcsv`, PDF dengan `barryvdh/laravel-dompdf`) |
-| 07 | Pencarian, filter, urutan | Halaman Pesanan (cari, status, pembayaran, urutkan), Pengeluaran, Pelanggan |
+| 07 | Pencarian, filter, urutan | Halaman Pesanan, Pengeluaran, Pelanggan |
 | 08 | Validasi input & pesan error | Semua form; pesan Bahasa Indonesia di `lang/id/validation.php` |
 | 09 | Dashboard ringkas | Dashboard berbeda untuk pemilik dan staf |
 | 10 | Tampilan responsif | Bootstrap 5; sidebar berubah jadi menu geser di HP |
@@ -41,14 +99,12 @@ karena dibatasi middleware `role:pemilik` (`app/Http/Middleware/RoleMiddleware.p
 ## Kebutuhan
 
 - PHP **8.3** atau lebih baru (Laravel 13). Cek dengan `php -v`.
-  XAMPP versi lama memakai PHP 8.2, jadi pakai XAMPP terbaru atau Laragon.
 - Composer
-- MySQL / MariaDB
+- MySQL / MariaDB (XAMPP atau Laragon)
 
-Bootstrap dan font sudah disimpan di folder `public/`, jadi tampilan tidak bergantung pada internet kelas.
-Tidak perlu `npm install`.
+Bootstrap, font, dan skrip disimpan di folder `public/`, jadi aplikasi jalan tanpa internet. Tidak perlu `npm install`.
 
-## Cara menjalankan
+## Cara instal
 
 ```bash
 composer install
@@ -56,14 +112,20 @@ cp .env.example .env          # Windows: copy .env.example .env
 php artisan key:generate
 ```
 
-Buat database kosong bernama `tunika_farm` di phpMyAdmin, lalu sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `.env` jika perlu.
+Nyalakan MySQL, buat database kosong bernama `tunika_farm`, lalu sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `.env` jika perlu.
 
 ```bash
-php artisan migrate:fresh --seed
+php artisan migrate --seed    # untuk database yang masih kosong
 php artisan serve
 ```
 
-Buka http://localhost:8000
+Buka http://localhost:8000. Link **Login staf** ada di footer halaman pembeli.
+
+Untuk database yang sudah berisi data, cukup jalankan `php artisan migrate` (tanpa `--seed`).
+
+Isi tujuan transfer di `.env`: `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_ACCOUNT_HOLDER`.
+Untuk QRIS, taruh gambarnya di `storage/app/public/`, isi `PAYMENT_QRIS_IMAGE` dengan nama filenya, lalu jalankan `php artisan storage:link`.
+Link status di pesan WhatsApp memakai `APP_URL`.
 
 ### Akun demo
 
@@ -72,16 +134,19 @@ Buka http://localhost:8000
 | Pemilik | pemilik@tunika.id | pemilik123 |
 | Staf | staf@tunika.id | staf123 |
 
-Link **Login staf** ada di footer halaman pembeli.
+> Nama pelanggan, harga, area, dan angka transaksi di seeder adalah **data contoh**.
+> Ganti dengan data asli Tunika Farm sebelum dipakai (area lewat menu Area Pengiriman).
 
-> Nama pelanggan, harga, dan angka transaksi di seeder adalah **data contoh**.
-> Ganti dengan data asli Tunika Farm di `database/seeders/DatabaseSeeder.php` sebelum demo.
-
-### Tes otomatis
+### Perintah lain
 
 ```bash
-php artisan test
+php artisan test                                  # tes otomatis (SQLite di memori)
+php artisan db:seed --class=ProductionTableSeeder # perbarui data demo meja (menimpa tanggal tanam)
+php artisan db:seed --class=AreaSeeder            # isi area contoh
+php artisan tunika:reset-transaksi                # hapus pesanan dan pengeluaran uji coba (minta konfirmasi)
 ```
+
+`tunika:reset-transaksi` menerima `--dengan-panen`, `--stok-selada=`, dan `--stok-pakcoy=`.
 
 ## Struktur database
 
@@ -90,34 +155,40 @@ erDiagram
     users ||--o{ harvests : mencatat
     users ||--o{ expenses : mencatat
     users ||--o{ activity_logs : melakukan
+    areas ||--o{ customers : tempat_kirim
     customers ||--o{ orders : memesan
     orders ||--|{ order_items : berisi
     products ||--o{ order_items : dipesan
-    products ||--o{ production_tables : ditanam_di
+    products ||--o{ production_tables : jenis_meja
     products ||--o{ harvests : dipanen
     production_tables ||--o{ harvests : menghasilkan
 
     users { bigint id PK
         string name
-        string email
+        string email UK
         string password
         enum role "pemilik | staf" }
-    products { bigint id PK
+    areas { bigint id PK
+        string city
+        string district
+        decimal distance_km }
+    customers { bigint id PK
         string name
+        string whatsapp UK
+        text address
+        bigint area_id FK }
+    products { bigint id PK
+        string name UK
         int price_per_kg
         decimal stock_kg
         decimal min_stock_kg
         bool is_active }
-    customers { bigint id PK
-        string name
-        enum type "Resto | Supplier | Broker | Lainnya"
-        string whatsapp UK
-        text address }
     production_tables { bigint id PK
-        tinyint number UK
-        enum status "kosong | semai | tanam | siap_panen"
-        bigint product_id FK
-        date planted_at }
+        tinyint number "unik per product_id"
+        bigint product_id FK "jenis sayur meja"
+        string status "kosong | tanam | siap_panen"
+        date planted_at "null = kosong"
+        bool is_active }
     harvests { bigint id PK
         bigint production_table_id FK
         bigint product_id FK
@@ -126,13 +197,19 @@ erDiagram
         decimal weight_kg }
     orders { bigint id PK
         string code UK
+        string track_token UK "link status"
         bigint customer_id FK
         date delivery_date
-        enum status
+        string status
         enum payment_status "belum | lunas"
+        string payment_proof
+        datetime payment_submitted_at
+        string payment_reject_note
+        string cancel_note
         date paid_at
         enum source "website | whatsapp"
-        bigint total }
+        bigint total
+        string notes }
     order_items { bigint id PK
         bigint order_id FK
         bigint product_id FK
@@ -151,43 +228,38 @@ erDiagram
         string message }
 ```
 
-Harga disimpan juga di `order_items.price_per_kg`, sehingga perubahan harga tidak mengubah total pesanan lama.
-
-## Aturan bisnis
-
-- Pengiriman hanya **Senin, Rabu, Jumat**.
-- Jumlah pesanan **kelipatan 5 kg**, minimal 5 kg, tidak boleh melebihi stok.
-- Pelanggan website dikenali dari nomor WhatsApp (format `+62`, `62`, dan `08` disamakan).
-- Status hanya bisa maju sesuai urutan (`Order::allowedNextStatuses()`); tidak bisa lompat dari Baru ke Selesai.
-- Konfirmasi pesanan mengecek stok dulu. Jika stok kurang, pesanan tidak bisa dikonfirmasi.
-- Panen menambah stok sesuai bobot asli, lalu meja kembali berstatus Kosong.
-- Pemasukan dihitung dari pesanan yang **lunas**, berdasarkan tanggal bayar.
-- Rata-rata hasil satu meja: 30 kg (`Product::KG_PER_TABLE`).
+Tabel `customers` masih punya kolom lama `type` yang tidak dipakai aplikasi.
 
 ## Peta file penting
 
 ```
 app/
   Http/Controllers/
-    Public/CatalogController.php      katalog + simpan pesanan pembeli
-    Public/TrackOrderController.php   cek status pesanan
+    Public/CatalogController.php      katalog + form pesan
+    Public/PaymentController.php      halaman bayar, unggah bukti, struk
+    Public/OrderStatusController.php  link status unik + unggah ulang bukti
+    Public/TrackOrderController.php   cek pesanan + lupa kode
     Auth/LoginController.php          login / logout
     DashboardController.php           dashboard pemilik & staf
-    OrderController.php               daftar, detail, ubah status, tandai lunas
+    OrderController.php               daftar, detail, verifikasi, tolak, batalkan, status
     DeliveryScheduleController.php    jadwal kirim per hari
-    ProductionTableController.php     14 meja produksi
+    ProductionTableController.php     meja produksi per sayur
     HarvestController.php             input panen
-    ExpenseController.php             CRUD pengeluaran
-    CustomerController.php            CRUD pelanggan
+    ExpenseController.php             pengeluaran
+    CustomerController.php            pelanggan
     ReportController.php              laporan + CSV + PDF (pemilik)
-    ProductController.php             CRUD produk (pemilik)
-    UserController.php                CRUD pengguna (pemilik)
+    ProductController.php             produk (pemilik)
+    AreaController.php                area pengiriman (pemilik)
+    UserController.php                pengguna (pemilik)
   Http/Middleware/RoleMiddleware.php  pembatasan per peran
   Services/OrderService.php           logika pesanan & stok (dipakai pembeli dan staf)
   Models/                             Eloquent model + relasi
+  Console/Commands/ResetTransaksi.php command reset data uji coba
   helpers.php                         rupiah(), fmt_kg(), tgl()
+config/tunika.php                     template pesan WhatsApp
+config/payment.php                    tujuan transfer
 database/migrations/                  struktur tabel
-database/seeders/DatabaseSeeder.php   data awal + akun demo
+database/seeders/                     data awal, akun demo, area, meja
 resources/views/                      tampilan Blade
 routes/web.php                        semua route
 lang/id/validation.php                pesan validasi Bahasa Indonesia
@@ -195,20 +267,19 @@ lang/id/validation.php                pesan validasi Bahasa Indonesia
 
 ## Urutan demo (10 menit)
 
-1. Buka halaman pembeli, pesan selada 20 kg dan pakcoy 10 kg, catat kodenya.
-2. Coba isi form salah (nomor WA asal, 7 kg) untuk menunjukkan validasi.
-3. Cek status pesanan dengan kode + nomor WA.
-4. Login sebagai **staf**: pesanan baru muncul di dashboard, konfirmasi, lihat stok berkurang.
-5. Kirim → Selesai → Tandai lunas.
-6. Input panen dari meja siap panen, lihat stok bertambah.
+1. Buka halaman pembeli, pilih area dekat, pesan selada 20 kg dan pakcoy 10 kg.
+2. Coba isi form salah (nomor WA asal, total di bawah minimal) untuk menunjukkan validasi.
+3. Unggah bukti transfer, tunjukkan struk, unduh PNG, buka link status.
+4. Login sebagai **staf**: verifikasi pembayaran, lalu tekan "Kabari pelanggan via WA".
+5. Ubah status ke Dikirim lalu Selesai.
+6. Buka Meja Produksi, pindah antara selada dan pakcoy, input panen dari meja siap panen, lihat stok bertambah.
 7. Coba buka `/admin/laporan` sebagai staf: Akses ditolak.
-8. Login sebagai **pemilik**: omzet bertambah, buka laporan, export CSV dan PDF.
+8. Login sebagai **pemilik**: buka laporan, export CSV dan PDF.
 
 ## Bahan latihan live code
 
-Contoh perubahan kecil yang sering diminta penguji:
-
-- **Tambah validasi**: minimal pesanan 10 kg → ubah aturan di `OrderService::buildItems()`.
-- **Ubah query**: urutan pesanan berdasarkan nama pelanggan → tambah opsi di `OrderController::index()`.
+- **Ubah minimal pesanan** → konstanta `Area::MIN_KG_NEAR` / `Area::MIN_KG_FAR`.
+- **Ubah umur panen atau estimasi per meja** → `ProductionTable::UMUR_PANEN_HARI` / `ESTIMASI_KG_PER_MEJA`.
+- **Ubah urutan pesanan** → tambah opsi di `OrderController::index()`.
 - **Tambah kategori pengeluaran** → `Expense::CATEGORIES`.
 - **Ubah hari kirim** → `Order::deliveryDates()`.
