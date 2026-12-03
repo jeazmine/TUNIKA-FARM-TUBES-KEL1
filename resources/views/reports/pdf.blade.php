@@ -25,7 +25,7 @@
         <tr><td>Pemasukan ({{ $paidCount }} pesanan lunas)</td><td class="r">{{ rupiah($income) }}</td></tr>
         <tr><td>Pengeluaran</td><td class="r">{{ rupiah($expense) }}</td></tr>
         <tr class="total"><td>Laba bersih</td><td class="r">{{ rupiah($profit) }}</td></tr>
-        <tr><td>Piutang saat ini ({{ $receivableCount }} pesanan)</td><td class="r">{{ rupiah($receivable) }}</td></tr>
+        <tr><td>Rata-rata per pesanan</td><td class="r">{{ $paidCount ? rupiah(round($income / $paidCount)) : '-' }}</td></tr>
     </table>
 
     <h2>Rekap harian</h2>
@@ -35,8 +35,11 @@
             @forelse ($daily as $date => $d)
                 <tr><td>{{ tgl($date) }}</td><td class="r">{{ rupiah($d['in']) }}</td><td class="r">{{ rupiah($d['out']) }}</td><td class="r">{{ rupiah($d['in'] - $d['out']) }}</td></tr>
             @empty
-                <tr><td colspan="4">Tidak ada transaksi.</td></tr>
+                <tr><td colspan="4">Tidak ada transaksi di periode ini.</td></tr>
             @endforelse
+            @if ($daily->isNotEmpty())
+                <tr class="total"><td>Total</td><td class="r">{{ rupiah($income) }}</td><td class="r">{{ rupiah($expense) }}</td><td class="r">{{ rupiah($profit) }}</td></tr>
+            @endif
         </tbody>
     </table>
 
@@ -56,9 +59,11 @@
     <table>
         <thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th class="r">Jumlah</th></tr></thead>
         <tbody>
-            @foreach ($transactions as $t)
-                <tr><td>{{ $t['date']->toDateString() }}</td><td>{{ $t['type'] }}</td><td>{{ $t['category'] }}</td><td>{{ $t['description'] }}</td><td class="r">{{ rupiah($t['amount']) }}</td></tr>
-            @endforeach
+            @forelse ($transactions as $t)
+                <tr><td>{{ tgl($t['date']) }}</td><td>{{ $t['type'] }}</td><td>{{ $t['category'] }}</td><td>{{ $t['description'] }}</td><td class="r">{{ rupiah($t['amount']) }}</td></tr>
+            @empty
+                <tr><td colspan="5">Tidak ada transaksi.</td></tr>
+            @endforelse
         </tbody>
     </table>
 </body>
