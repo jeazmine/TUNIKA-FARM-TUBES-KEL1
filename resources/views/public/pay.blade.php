@@ -81,6 +81,8 @@
                                 @foreach ($lines as $line)
                                     <tr><td>{{ $line['product']->name }}<div class="small text-muted">{{ fmt_kg($line['qty']) }} × {{ rupiah($line['product']->price_per_kg) }}</div></td><td class="text-end">{{ rupiah($line['subtotal']) }}</td></tr>
                                 @endforeach
+                                <tr><td>Subtotal sayur</td><td class="text-end">{{ rupiah($subtotal) }}</td></tr>
+                                <tr><td>Ongkir<div class="small text-muted">{{ \App\Services\ShippingService::kmText($shipping['km']) }} · {{ \App\Services\ShippingService::sourceText($shipping['source']) }}</div></td><td class="text-end">{{ rupiah($shipping['fee']) }}</td></tr>
                                 <tr><td class="fw-bold">Total</td><td class="text-end fw-bold">{{ rupiah($total) }}</td></tr>
                             </tbody>
                         </table>
