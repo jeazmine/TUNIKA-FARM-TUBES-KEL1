@@ -40,10 +40,12 @@ class OrderController extends Controller
     }
 
     /** Form untuk staf mencatat pesanan yang masuk lewat WhatsApp. */
-    public function create()
+    public function create(ShippingService $shipping)
     {
         return view('orders.create', [
-            'customers' => Customer::with('area')->orderBy('name')->get(),
+            'customers' => $customers = Customer::with('area')->orderBy('name')->get(),
+            // Pratinjau di form; angka yang disimpan dihitung ulang saat form dikirim.
+            'quotes' => $customers->filter->area->mapWithKeys(fn ($c) => [$c->id => $shipping->quote($c->area)]),
             'products' => Product::where('is_active', true)->orderBy('name')->get(),
             'deliveryDates' => Order::deliveryDates(),
         ]);

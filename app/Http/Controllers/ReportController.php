@@ -27,6 +27,8 @@ class ReportController extends Controller
             fputcsv($out, ['Laporan Keuangan Tunika Farm'], ';');
             fputcsv($out, ['Periode', $r['from']->toDateString().' s.d. '.$r['to']->toDateString()], ';');
             fputcsv($out, [], ';');
+            fputcsv($out, ['Penjualan sayur', $r['goodsIncome']], ';');
+            fputcsv($out, ['Ongkir', $r['shippingIncome']], ';');
             fputcsv($out, ['Total pemasukan', $r['income']], ';');
             fputcsv($out, ['Total pengeluaran', $r['expense']], ';');
             fputcsv($out, ['Laba bersih', $r['profit']], ';');
@@ -58,12 +60,21 @@ class ReportController extends Controller
         $from = Carbon::parse($request->query('dari', today()->startOfMonth()))->startOfDay();
         $to = Carbon::parse($request->query('sampai', today()))->endOfDay();
 
-        $incomeRows = Order::paid()->with('customer')
-            ->whereDate('paid_at', '>=', $from->toDateString())->whereDate('paid_at', '<=', $to->toDateString())->get()
-            ->map(fn ($o) => [
-                'date' => $o->paid_at, 'type' => 'Pemasukan', 'category' => 'Penjualan',
-                'description' => "{$o->code} · {$o->customer->name}", 'amount' => $o->total,
+        $paid = Order::paid()->with('customer')
+            ->whereDate('paid_at', '>=', $from->toDateString())->whereDate('paid_at', '<=', $to->toDateString())->get();
+
+        // Tiap pesanan jadi baris "Penjualan sayur" dan, bila ada, baris "Ongkir".
+        $incomeRows = $paid->flatMap(function ($o) {
+            $row = fn (string $category, int $amount) => [
+                'date' => $o->paid_at, 'type' => 'Pemasukan', 'category' => $category,
+                'description' => "{$o->code} · {$o->customer->name}", 'amount' => $amount,
+            ];
+
+            return array_filter([
+                $row('Penjualan sayur', $o->total - $o->shipping_fee),
+                $o->shipping_fee > 0 ? $row('Ongkir', $o->shipping_fee) : null,
             ]);
+        });
 
         $expenseRows = Expense::whereDate('spent_at', '>=', $from->toDateString())->whereDate('spent_at', '<=', $to->toDateString())->get()
             ->map(fn ($e) => [
@@ -88,9 +99,11 @@ class ReportController extends Controller
             'daily' => $daily,
             'byCategory' => $expenseRows->groupBy('category')->map->sum('amount')->sortDesc(),
             'income' => $income,
+            'goodsIncome' => $paid->sum(fn ($o) => $o->total - $o->shipping_fee),
+            'shippingIncome' => $paid->sum('shipping_fee'),
             'expense' => $expense,
             'profit' => $income - $expense,
-            'paidCount' => $incomeRows->count(),
+            'paidCount' => $paid->count(),
         ];
     }
 }
