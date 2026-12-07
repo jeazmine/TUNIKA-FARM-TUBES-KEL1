@@ -143,6 +143,7 @@ Nyalakan MySQL, buat database kosong bernama `tunika_farm`, lalu sesuaikan `DB_U
 
 ```bash
 php artisan migrate --seed    # untuk database yang masih kosong
+php artisan storage:link
 php artisan serve
 ```
 
@@ -150,8 +151,8 @@ Buka http://localhost:8000. Link **Login staf** ada di footer halaman pembeli.
 
 Untuk database yang sudah berisi data, cukup jalankan `php artisan migrate` (tanpa `--seed`).
 
-Isi tujuan transfer di `.env`: `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_ACCOUNT_HOLDER`.
-Untuk QRIS, taruh gambarnya di `storage/app/public/`, isi `PAYMENT_QRIS_IMAGE` dengan nama filenya, lalu jalankan `php artisan storage:link`.
+`.env.example` berisi rekening **contoh** supaya alur bayar bisa langsung dicoba. Ganti `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, dan `PAYMENT_ACCOUNT_HOLDER` di `.env` dengan rekening asli sebelum dipakai.
+Untuk QRIS, taruh gambarnya di `storage/app/public/`, dan isi `PAYMENT_QRIS_IMAGE` dengan nama filenya.
 Link status di pesan WhatsApp memakai `APP_URL`.
 Koordinat kebun sudah terisi di `.env.example`. Ganti `OSM_USER_AGENT` dengan email kontak pemilik (lihat bagian Ongkir).
 
