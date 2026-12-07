@@ -31,7 +31,7 @@
 </div></form>
 
 <div class="row g-3 mb-3">
-    <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="kpi-label">Pemasukan</div><div class="kpi-value text-success">{{ rupiah($income) }}</div><div class="small text-muted">{{ $paidCount }} pesanan lunas</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="kpi-label">Pemasukan</div><div class="kpi-value text-success">{{ rupiah($income) }}</div><div class="small text-muted">{{ $paidCount }} pesanan lunas</div><div class="small">Penjualan sayur <strong class="num">{{ rupiah($goodsIncome) }}</strong></div><div class="small">Ongkir <strong class="num">{{ rupiah($shippingIncome) }}</strong></div></div></div>
     <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="kpi-label">Pengeluaran</div><div class="kpi-value">{{ rupiah($expense) }}</div><div class="small text-muted">{{ $byCategory->count() }} kategori</div></div></div>
     <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="kpi-label">Laba bersih</div><div class="kpi-value {{ $profit >= 0 ? 'text-success' : 'text-danger' }}">{{ rupiah($profit) }}</div></div></div>
     <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="kpi-label">Rata-rata per pesanan</div><div class="kpi-value">{{ $paidCount ? rupiah(round($income / $paidCount)) : '-' }}</div><div class="small text-muted">Dari {{ $paidCount }} pesanan lunas</div></div></div>

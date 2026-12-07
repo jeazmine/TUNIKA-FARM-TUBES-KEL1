@@ -22,6 +22,8 @@
 
     <h2>Ringkasan</h2>
     <table class="summary">
+        <tr><td>Penjualan sayur</td><td class="r">{{ rupiah($goodsIncome) }}</td></tr>
+        <tr><td>Ongkir</td><td class="r">{{ rupiah($shippingIncome) }}</td></tr>
         <tr><td>Pemasukan ({{ $paidCount }} pesanan lunas)</td><td class="r">{{ rupiah($income) }}</td></tr>
         <tr><td>Pengeluaran</td><td class="r">{{ rupiah($expense) }}</td></tr>
         <tr class="total"><td>Laba bersih</td><td class="r">{{ rupiah($profit) }}</td></tr>

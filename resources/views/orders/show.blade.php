@@ -19,6 +19,9 @@
                 <div><dt>Tanggal kirim</dt><dd>{{ tgl($order->delivery_date, 'l, j F Y') }}</dd></div>
                 @if ($order->paid_at) <div><dt>Dibayar</dt><dd>{{ tgl($order->paid_at, 'j F Y') }}</dd></div> @endif
                 <div class="wide"><dt>Alamat</dt><dd>{{ $order->customer->address }}</dd></div>
+                <div><dt>Jarak kirim</dt><dd>@if ($order->shipping_distance_km > 0){{ \App\Services\ShippingService::kmText($order->shipping_distance_km) }}@else — @endif</dd></div>
+                <div><dt>Sumber jarak</dt><dd>{{ \App\Services\ShippingService::sourceText($order->distance_source) }}</dd></div>
+                @if ($order->mapUrl()) <div class="wide"><dt>Titik antar</dt><dd><a href="{{ $order->mapUrl() }}" target="_blank" rel="noopener">Lihat di peta</a></dd></div> @endif
                 @if ($order->notes) <div class="wide"><dt>Catatan</dt><dd>{{ $order->notes }}</dd></div> @endif
             </dl>
         </div></div>
@@ -32,6 +35,8 @@
                         @foreach ($order->items as $item)
                             <tr><td>{{ $item->product->name }}</td><td class="text-end">{{ fmt_kg($item->qty_kg) }}</td><td class="text-end">{{ rupiah($item->price_per_kg) }}</td><td class="text-end">{{ rupiah($item->subtotal) }}</td></tr>
                         @endforeach
+                        <tr><td colspan="3">Subtotal sayur</td><td class="text-end">{{ rupiah($order->subtotal) }}</td></tr>
+                        <tr><td colspan="3">Ongkir</td><td class="text-end">{{ rupiah($order->shipping_fee) }}</td></tr>
                         <tr><td colspan="3" class="fw-bold">Total</td><td class="text-end fw-bold">{{ rupiah($order->total) }}</td></tr>
                     </tbody>
                 </table>

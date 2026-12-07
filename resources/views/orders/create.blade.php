@@ -12,7 +12,7 @@
             <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id">
                 <option value="">Pilih pelanggan…</option>
                 @foreach ($customers as $customer)
-                    <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->area ? $customer->area->label().', '.$customer->area->distanceText().' : 'area belum diisi' }}</option>
+                    <option value="{{ $customer->id }}" data-fee="{{ $quotes[$customer->id]['fee'] ?? '' }}" data-error="{{ $quotes[$customer->id]['error'] ?? '' }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->area ? $customer->area->label().', '.$customer->area->distanceText().' : 'area belum diisi' }}</option>
                 @endforeach
             </select>
             @error('customer_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -22,7 +22,7 @@
             @foreach ($products as $product)
                 <div class="col-sm-6">
                     <label class="form-label" for="qty-{{ $product->id }}">{{ $product->name }} (kg)</label>
-                    <input type="number" class="form-control @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, 0) }}" min="0" step="0.1" inputmode="decimal">
+                    <input type="number" class="form-control @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}" data-price="{{ $product->price_per_kg }}" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, 0) }}" min="0" step="0.1" inputmode="decimal">
                     <div class="form-text">Stok {{ fmt_kg($product->stock_kg) }} · {{ rupiah($product->price_per_kg) }}/kg</div>
                     @error('qty.'.$product->id) <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
@@ -51,6 +51,12 @@
             @error('proof') <div class="invalid-feedback">{{ $message }}</div> @enderror
             <div class="form-text">JPG, PNG, atau PDF, maksimal 2 MB. Pesanan langsung berstatus Diproses (lunas).</div>
         </div>
+        <dl class="order-costs mb-0 border-top pt-2" aria-live="polite">
+            <div><dt>Subtotal sayur</dt><dd class="num" id="waSubtotal">Rp 0</dd></div>
+            <div><dt>Ongkir (jarak kecamatan pelanggan)</dt><dd class="num" id="waFee">Pilih pelanggan</dd></div>
+            <div class="fw-bold"><dt class="fw-bold">Total yang harus ditransfer</dt><dd class="num" id="waTotal">—</dd></div>
+        </dl>
+        <div class="alert alert-danger small mb-0 d-none" id="waError" role="alert"></div>
         <div class="d-flex gap-2">
             <button class="btn btn-primary" type="submit">Simpan pesanan</button>
             <a class="btn btn-outline-secondary" href="{{ route('orders.index') }}">Batal</a>
@@ -58,3 +64,28 @@
     </div>
 </form>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const customer = document.getElementById('customer_id');
+        const inputs = [...document.querySelectorAll('[data-price]')];
+        const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+        function update() {
+            const goods = inputs.reduce((s, i) => s + Math.round((parseFloat(i.value) || 0) * i.dataset.price), 0);
+            const picked = customer.selectedOptions[0];
+            const error = picked?.dataset.error || '';
+            const fee = picked?.dataset.fee && !error ? Number(picked.dataset.fee) : null;
+            document.getElementById('waSubtotal').textContent = rupiah(goods);
+            document.getElementById('waFee').textContent = fee !== null ? rupiah(fee) : (customer.value ? '—' : 'Pilih pelanggan');
+            document.getElementById('waTotal').textContent = fee !== null ? rupiah(goods + fee) : '—';
+            const box = document.getElementById('waError');
+            box.textContent = error;
+            box.classList.toggle('d-none', !error);
+        }
+        customer.addEventListener('change', update);
+        inputs.forEach(i => i.addEventListener('input', update));
+        update();
+    })();
+</script>
+@endpush
