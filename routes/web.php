@@ -11,6 +11,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductionTableController;
 use App\Http\Controllers\Public\CatalogController;
+use App\Http\Controllers\Public\LocationController;
 use App\Http\Controllers\Public\OrderStatusController;
 use App\Http\Controllers\Public\PaymentController;
 use App\Http\Controllers\Public\TrackOrderController;
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [CatalogController::class, 'index'])->name('catalog');
 Route::post('/pesan', [CatalogController::class, 'store'])->middleware('throttle:public-order')->name('catalog.order');
+Route::get('/lokasi/cari', [LocationController::class, 'search'])->middleware('throttle:location-search')->name('location.search');
+Route::post('/ongkir', [LocationController::class, 'shipping'])->middleware('throttle:shipping-preview')->name('shipping.preview');
 Route::get('/bayar', [PaymentController::class, 'create'])->name('pay.create');
 Route::post('/bayar', [PaymentController::class, 'store'])->middleware('throttle:public-order')->name('pay.store');
 Route::get('/bayar/{code}', [PaymentController::class, 'show'])->name('pay.show');
