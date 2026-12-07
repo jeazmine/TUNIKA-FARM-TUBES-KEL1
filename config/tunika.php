@@ -3,6 +3,25 @@
 /** Pengaturan khusus Tunika Farm. */
 return [
     /*
+    | Ongkir = max(minimal, ceil(jarak_km) x per_km), dibulatkan ke atas ke Rp 1.000.
+    | Lebih jauh dari maks_km, pesanan ditolak.
+    */
+    'ongkir' => [
+        'per_km' => (int) env('ONGKIR_PER_KM', 2000),
+        'minimal' => (int) env('ONGKIR_MINIMAL', 10000),
+        'maks_km' => (float) env('JARAK_MAKS_KM', 40),
+    ],
+
+    // Koordinat kebun. Selama kosong, jarak diambil dari tabel areas (kecamatan).
+    'farm' => [
+        'lat' => env('FARM_LAT'),
+        'lng' => env('FARM_LNG'),
+    ],
+
+    // Wajib menurut aturan pemakaian Nominatim: nama aplikasi dan kontak pemilik.
+    'osm_user_agent' => env('OSM_USER_AGENT') ?: 'TunikaFarm/1.0',
+
+    /*
     | Template pesan WhatsApp yang dikirim staf ke pelanggan (tombol "Kabari pelanggan via WA").
     | Penanda yang tersedia: {nama} {kode} {tanggal_kirim} {link} {alasan}
     */

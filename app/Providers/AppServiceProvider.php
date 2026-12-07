@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
         // Batas percobaan agar form publik dan login tidak disalahgunakan
         RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)->by(strtolower((string) $r->input('email')).'|'.$r->ip()));
         RateLimiter::for('public-order', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        // Batasnya sama dengan public-order, tetapi hitungannya terpisah supaya pratinjau ongkir tidak memblokir pengiriman pesanan.
+        RateLimiter::for('location-search', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        RateLimiter::for('shipping-preview', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('track-order', fn (Request $r) => Limit::perMinute(20)->by($r->ip()));
 
         Route::resourceVerbs(['create' => 'baru', 'edit' => 'ubah']); // URL: /pelanggan/baru, /pelanggan/1/ubah
