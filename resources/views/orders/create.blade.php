@@ -12,7 +12,7 @@
             <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id">
                 <option value="">Pilih pelanggan…</option>
                 @foreach ($customers as $customer)
-                    <option value="{{ $customer->id }}" data-fee="{{ $quotes[$customer->id]['fee'] ?? '' }}" data-error="{{ $quotes[$customer->id]['error'] ?? '' }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->area ? $customer->area->label().', '.$customer->area->distanceText().' : 'area belum diisi' }}</option>
+                    <option value="{{ $customer->id }}" data-fee="{{ $quotes[$customer->id]['fee'] ?? '' }}" data-error="{{ $quotes[$customer->id]['error'] ?? '' }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->area ? $customer->area->label().', '.$customer->area->distanceText() : 'area belum diisi' }}</option>
                 @endforeach
             </select>
             @error('customer_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
