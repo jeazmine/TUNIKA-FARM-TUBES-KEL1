@@ -20,12 +20,12 @@ class AreaSeeder extends Seeder
     public function run(): void
     {
         $areas = [
-            // Dekat (sampai 20 km): minimal 10 kg
+            // Dekat
             ['Kota Contoh A', 'Kecamatan Dekat 1', 3.5],
             ['Kota Contoh A', 'Kecamatan Dekat 2', 5.0],
             ['Kota Contoh A', 'Kecamatan Dekat 3', 12.0],
-            ['Kabupaten Contoh B', 'Kecamatan Batas', 20.0], // tepat 20 km, masih dihitung dekat
-            // Jauh (di atas 20 km): minimal 50 kg
+            ['Kabupaten Contoh B', 'Kecamatan Batas', 20.0],
+            // Jauh
             ['Kabupaten Contoh B', 'Kecamatan Jauh 1', 22.0],
             ['Kabupaten Contoh B', 'Kecamatan Jauh 2', 27.5],
             ['Kota Contoh C', 'Kecamatan Jauh 3', 30.0],

@@ -21,7 +21,7 @@
         <div>
             <label class="form-label" for="distance_km">Jarak ke kebun (km)</label>
             <input class="form-control @error('distance_km') is-invalid @enderror" id="distance_km" name="distance_km" inputmode="decimal" value="{{ old('distance_km', $area->exists ? rtrim(rtrim(number_format($area->distance_km, 1, ',', ''), '0'), ',') : '') }}" placeholder="Contoh: 12,5">
-            <div class="form-text">Sampai {{ \App\Models\Area::FAR_KM }} km minimal {{ \App\Models\Area::MIN_KG_NEAR }} kg, di atas itu minimal {{ \App\Models\Area::MIN_KG_FAR }} kg.</div>
+            <div class="form-text">Jarak jalan dari kebun. Dipakai menghitung ongkir saat pembeli tidak menandai peta.</div>
             @error('distance_km') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
         <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Simpan</button><a class="btn btn-outline-secondary" href="{{ route('areas.index') }}">Batal</a></div>

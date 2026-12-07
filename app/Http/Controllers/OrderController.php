@@ -63,7 +63,7 @@ class OrderController extends Controller
             'proof.max' => 'Ukuran bukti maksimal 2 MB.',
         ]);
 
-        // Minimal pesanan ditentukan area pelanggan, jadi area wajib terisi.
+        // Ongkir dihitung dari area pelanggan, jadi area wajib terisi.
         $customer = Customer::with('area')->find($request->input('customer_id'));
         if ($customer && ! $customer->area) {
             throw ValidationException::withMessages([
@@ -74,7 +74,7 @@ class OrderController extends Controller
         $items = [];
         $itemErrors = [];
         try {
-            $items = $orders->buildItems($request->input('qty', []), $customer?->area);
+            $items = $orders->buildItems($request->input('qty', []));
         } catch (ValidationException $e) {
             $itemErrors = $e->errors();
         }

@@ -51,7 +51,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    /** Bukti diunggah: cek ulang stok dan minimal, lalu simpan pesanan dan tahan stok. */
+    /** Bukti diunggah: cek ulang stok, lalu simpan pesanan dan tahan stok. */
     public function store(Request $request, OrderService $orders)
     {
         $pending = session('pending_order');
@@ -76,8 +76,8 @@ class PaymentController extends Controller
         }
 
         try {
-            // Stok dan minimal dicek ulang karena bisa berubah sejak form diisi.
-            $items = $orders->buildItems($pending['qty'], $area);
+            // Stok dicek ulang karena bisa berubah sejak form diisi.
+            $items = $orders->buildItems($pending['qty']);
 
             $order = DB::transaction(function () use ($orders, $pending, $area, $items, $request) {
                 $customer = Customer::firstOrNew(['whatsapp' => $pending['whatsapp']]);

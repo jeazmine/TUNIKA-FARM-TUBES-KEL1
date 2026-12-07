@@ -55,7 +55,7 @@
 @endphp
 <section id="pesan" class="hero-order" aria-labelledby="pesanTitle">
     <h2 class="hero-order-title" id="pesanTitle" {!! $rv(0) !!}>Pesan Sayur</h2>
-    <p class="hero-order-note" {!! $rv(80) !!}>Pilih sayur dulu, lalu isi alamat pengiriman. Minimal pesanan mengikuti jarak alamatmu ke kebun: {{ \App\Models\Area::MIN_KG_NEAR }} kg sampai {{ \App\Models\Area::FAR_KM }} km, {{ \App\Models\Area::MIN_KG_FAR }} kg jika lebih jauh. Harga sama untuk semua pembeli, pembayaran lewat transfer setelah memesan.</p>
+    <p class="hero-order-note" {!! $rv(80) !!}>Pilih sayur dulu, lalu isi alamat pengiriman. Pesan mulai 1 kg per sayur, ongkir mengikuti jarak alamatmu ke kebun. Harga sama untuk semua pembeli, pembayaran lewat transfer setelah memesan.</p>
 
     @if ($errors->any())
         <div class="alert alert-danger" role="alert">Pesanan belum terkirim. Periksa isian yang ditandai merah.</div>
@@ -73,7 +73,7 @@
                         <div class="col-md-6" {!! $rv($loop->index * 80) !!}>
                             <label class="product-pick" for="pick-{{ $product->id }}">
                                 <input class="product-pick-input" type="checkbox" id="pick-{{ $product->id }}" data-id="{{ $product->id }}"
-                                       @checked((float) str_replace(',', '.', (string) old('qty.'.$product->id, 0)) > 0) @disabled($product->stock_kg <= 0)>
+                                       @checked((float) str_replace(',', '.', (string) old('qty.'.$product->id, 0)) > 0) @disabled($product->stock_kg < 1)>
                                 <span class="card h-100 overflow-hidden">
                                     <span class="product-visual {{ $loop->even ? 'alt' : '' }}">
                                         @include('partials.leaf', ['size' => 56, 'color' => '#1F5A37'])
@@ -128,18 +128,17 @@
                             </div>
                         </fieldset>
 
-                        {{-- Langkah 3: jumlah mulai dari minimal area, lalu tanggal kirim dan catatan. --}}
+                        {{-- Langkah 3: jumlah (mulai 1 kg), tanggal kirim, dan catatan. --}}
                         <fieldset class="order-fieldset" id="stepJumlah">
                             <legend class="order-step"><span>3</span> Jumlah dan pengiriman</legend>
                             <div class="d-flex flex-column gap-3">
-                                <div id="minHint" class="small fw-semibold text-success-emphasis" aria-live="polite"></div>
                                 @foreach ($products as $product)
                                     <div data-qty-row="{{ $product->id }}" hidden>
                                         <label class="form-label" for="qty-{{ $product->id }}">{{ $product->name }} (kg)</label>
                                         <div class="input-group qty-group">
                                             <button class="btn btn-outline-secondary" type="button" data-qty-step="-1" data-target="qty-{{ $product->id }}" aria-label="Kurangi {{ $product->name }} 1 kg">−</button>
                                             <input type="number" class="form-control qty-input @error('qty.'.$product->id) is-invalid @enderror" id="qty-{{ $product->id }}"
-                                                   name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="0" step="0.1" inputmode="decimal" placeholder="0"
+                                                   name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="1" step="0.1" inputmode="decimal" placeholder="1"
                                                    max="{{ $product->stock_kg + 0 }}" data-price="{{ $product->price_per_kg }}" data-name="{{ $product->name }}" disabled>
                                             <button class="btn btn-outline-secondary" type="button" data-qty-step="1" data-target="qty-{{ $product->id }}" aria-label="Tambah {{ $product->name }} 1 kg">+</button>
                                         </div>
@@ -169,7 +168,6 @@
                             <div class="eyebrow mb-1">Ringkasan</div>
                             <div id="summaryLines" class="small d-flex flex-column gap-1"><span class="text-muted">Belum ada sayur dipilih.</span></div>
                         </div>
-                        <div id="minWarning" class="alert alert-warning small mb-0 d-none" role="status"></div>
                         <div class="d-flex justify-content-between align-items-baseline border-top pt-3">
                             <span class="fw-semibold">Total</span>
                             <span class="fs-4 fw-bold num" id="summaryTotal">Rp 0</span>
@@ -186,7 +184,7 @@
 
 @push('scripts')
 <script>
-    // Alur: pilih sayur -> isi alamat (jarak menentukan minimal) -> jumlah otomatis mulai dari minimal.
+    // Alur: pilih sayur -> isi alamat -> jumlah (mulai 1 kg) dan tanggal kirim.
     // Perhitungan dan validasi final tetap dilakukan di server.
     const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
     const round1 = n => Math.round(n * 10) / 10;
@@ -199,28 +197,12 @@
     const stepAlamat = document.getElementById('stepAlamat');
     const stepJumlah = document.getElementById('stepJumlah');
     const submitBtn = document.getElementById('orderSubmit');
-    const warn = document.getElementById('minWarning');
-    let areaMin = 0, areaId = '', shortOfStock = false;
+    let areaId = '';
 
     const selected = () => picks.filter(p => p.checked);
     const totalKg = () => selected().reduce((s, p) => s + num(qtyInput(p.dataset.id).value), 0);
 
-    // Naikkan jumlah sampai total mencapai minimal area. Tidak pernah menurunkan, dan tidak melewati stok.
-    function ensureMin() {
-        shortOfStock = false;
-        if (!areaMin || !selected().length) return;
-        let deficit = round1(areaMin - totalKg());
-        for (const p of selected()) {
-            if (deficit <= 0) break;
-            const input = qtyInput(p.dataset.id);
-            const cur = num(input.value);
-            const add = Math.min(deficit, round1(num(input.max) - cur));
-            if (add > 0) { input.value = round1(cur + add); deficit = round1(deficit - add); }
-        }
-        shortOfStock = deficit > 0;
-    }
-
-    function render(topUp) {
+    function render() {
         const sel = selected();
         picks.forEach(p => {
             const on = p.checked, id = p.dataset.id, input = qtyInput(id);
@@ -230,6 +212,7 @@
             qtyRow(id).hidden = !on;
             input.disabled = !on;
             if (!on) input.value = '';
+            else if (input.value === '') input.value = 1;
         });
 
         document.getElementById('emptyPick').classList.toggle('d-none', sel.length > 0);
@@ -238,21 +221,16 @@
         submitBtn.disabled = sel.length === 0 || !areaId;
         document.getElementById('submitHint').classList.toggle('d-none', !submitBtn.disabled);
 
-        if (topUp) ensureMin();
         updateSummary();
     }
 
-    // Tombol - tidak bisa menurunkan total di bawah minimal area; tombol + tidak melewati stok.
+    // Tombol - berhenti di 1 kg (batalkan lewat kartu sayur); tombol + tidak melewati stok.
     function updateButtons() {
-        const spare = areaMin ? round1(totalKg() - areaMin) : Infinity;
         document.querySelectorAll('[data-qty-step]').forEach(btn => {
             const input = document.getElementById(btn.dataset.target);
             const value = num(input.value);
-            btn.disabled = parseFloat(btn.dataset.qtyStep) < 0 ? (value <= 0 || spare <= 0) : (value >= num(input.max));
+            btn.disabled = parseFloat(btn.dataset.qtyStep) < 0 ? value <= 1 : value >= num(input.max);
         });
-        document.getElementById('minHint').textContent = areaMin && selected().length
-            ? 'Jumlah mulai dari ' + areaMin + ' kg, sesuai jarak alamatmu' + (window.__area && window.__area.km ? ' (' + window.__area.km + ')' : '') + '.'
-            : '';
     }
 
     function updateSummary() {
@@ -269,11 +247,6 @@
         document.getElementById('summaryTotal').textContent = rupiah(total);
 
         updateButtons();
-        const kgNow = totalKg();
-        const short = areaMin > 0 && selected().length > 0 && kgNow < areaMin;
-        warn.classList.toggle('d-none', !short && !shortOfStock);
-        if (short) warn.textContent = 'Total baru ' + kg(kgNow) + '. Minimal pesanan untuk alamatmu ' + areaMin + ' kg, kurang ' + kg(areaMin - kgNow) + '.';
-        else if (shortOfStock) warn.textContent = 'Stok sayur yang dipilih belum cukup untuk minimal ' + areaMin + ' kg. Pilih sayur lain atau pesan di hari lain.';
     }
 
     function updateAddress() {
@@ -285,33 +258,20 @@
     }
 
     document.addEventListener('areachange', e => {
-        areaMin = e.detail.min; areaId = e.detail.id; window.__area = e.detail;
+        areaId = e.detail.id; window.__area = e.detail;
         updateAddress();
-        render(true);
+        render();
     });
     document.getElementById('landmark').addEventListener('input', updateAddress);
 
-    picks.forEach(p => p.addEventListener('change', () => render(true)));
+    picks.forEach(p => p.addEventListener('change', render));
     document.querySelectorAll('[data-qty-step]').forEach(btn => btn.addEventListener('click', () => {
         const input = document.getElementById(btn.dataset.target);
         const step = parseFloat(btn.dataset.qtyStep), value = num(input.value);
-        let next;
-        if (step > 0) {
-            next = Math.min(round1(value + step), num(input.max));
-        } else {
-            // turun paling banyak sebesar sisa di atas minimal, supaya total tidak lebih kecil dari minimal
-            const room = areaMin ? Math.min(-step, round1(totalKg() - areaMin)) : -step;
-            if (room <= 0) return;
-            next = Math.max(0, round1(value - room));
-        }
-        input.value = next;
-        ensureMin();
+        input.value = step > 0 ? Math.min(round1(value + step), num(input.max)) : Math.max(1, round1(value + step));
         updateSummary();
     }));
-    document.querySelectorAll('.qty-input').forEach(input => {
-        input.addEventListener('input', updateSummary);
-        input.addEventListener('change', () => { ensureMin(); updateSummary(); });
-    });
+    document.querySelectorAll('.qty-input').forEach(input => input.addEventListener('input', updateSummary));
 
     document.getElementById('orderForm').addEventListener('submit', () => {
         submitBtn.disabled = true;
@@ -324,10 +284,10 @@
         const data = document.getElementById('areaData');
         if (sel && data && sel.value) {
             const a = JSON.parse(data.textContent).find(x => String(x.id) === sel.value);
-            if (a) { areaMin = a.min; areaId = String(a.id); window.__area = a; }
+            if (a) { areaId = String(a.id); window.__area = a; }
         }
         updateAddress();
-        render(false);
+        render();
     })();
 </script>
 @endpush
