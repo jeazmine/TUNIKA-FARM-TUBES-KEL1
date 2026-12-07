@@ -63,7 +63,7 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 | `ONGKIR_PER_KM` | 2000 | tarif per km |
 | `ONGKIR_MINIMAL` | 10000 | ongkir paling murah |
 | `JARAK_MAKS_KM` | 40 | lebih jauh dari ini, pesanan ditolak |
-| `FARM_LAT`, `FARM_LNG` | kosong | koordinat kebun (**wajib diisi** agar jarak peta dipakai) |
+| `FARM_LAT`, `FARM_LNG` | `-6.8800625`, `106.7757969` (di `.env.example`) | koordinat kebun; jika kosong, jarak peta tidak dipakai |
 | `OSM_USER_AGENT` | `TunikaFarm/1.0` | nama aplikasi + email kontak pemilik, diwajibkan Nominatim |
 
 **Sumber jarak**
@@ -153,7 +153,7 @@ Untuk database yang sudah berisi data, cukup jalankan `php artisan migrate` (tan
 Isi tujuan transfer di `.env`: `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_ACCOUNT_HOLDER`.
 Untuk QRIS, taruh gambarnya di `storage/app/public/`, isi `PAYMENT_QRIS_IMAGE` dengan nama filenya, lalu jalankan `php artisan storage:link`.
 Link status di pesan WhatsApp memakai `APP_URL`.
-Untuk ongkir, isi `FARM_LAT`, `FARM_LNG`, dan `OSM_USER_AGENT` (lihat bagian Ongkir).
+Koordinat kebun sudah terisi di `.env.example`. Ganti `OSM_USER_AGENT` dengan email kontak pemilik (lihat bagian Ongkir).
 
 ### Akun demo
 
