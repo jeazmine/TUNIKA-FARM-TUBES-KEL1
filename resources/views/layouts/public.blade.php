@@ -17,6 +17,7 @@
         })();
     </script>
     <script src="{{ asset('js/animasi.js') }}" defer></script>
+    @stack('styles')
 </head>
 <body class="d-flex flex-column @yield('bodyClass')">
     <header class="public-header" @if (request()->routeIs('catalog')) data-load style="--i:0" @endif>

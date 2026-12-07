@@ -38,6 +38,8 @@
                     @foreach ($order->items as $item)
                         <tr><td>{{ $item->product->name }}</td><td class="text-end">{{ fmt_kg($item->qty_kg) }}</td><td class="text-end">{{ rupiah($item->price_per_kg) }}</td><td class="text-end">{{ rupiah($item->subtotal) }}</td></tr>
                     @endforeach
+                    <tr><td colspan="3">Subtotal sayur</td><td class="text-end">{{ rupiah($order->subtotal) }}</td></tr>
+                    <tr><td colspan="3">Ongkir @if ($order->shipping_distance_km > 0)<span class="small text-muted">({{ \App\Services\ShippingService::kmText($order->shipping_distance_km) }})</span>@endif</td><td class="text-end">{{ rupiah($order->shipping_fee) }}</td></tr>
                     <tr><td colspan="3" class="fw-bold">Total</td><td class="text-end fw-bold">{{ rupiah($order->total) }}</td></tr>
                 </tbody>
             </table>

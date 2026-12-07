@@ -37,6 +37,8 @@
                             <div class="num">{{ rupiah($item->subtotal) }}</div>
                         </div>
                     @endforeach
+                    <div class="receipt-item"><div>Subtotal sayur</div><div class="num">{{ rupiah($order->subtotal) }}</div></div>
+                    <div class="receipt-item"><div>Ongkir<div class="receipt-small">{{ \App\Services\ShippingService::kmText($order->shipping_distance_km) }} · {{ \App\Services\ShippingService::sourceText($order->distance_source) }}</div></div><div class="num">{{ rupiah($order->shipping_fee) }}</div></div>
                     <div class="receipt-total"><span>TOTAL</span><span class="num">{{ rupiah($order->total) }}</span></div>
                 </div>
 

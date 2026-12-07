@@ -48,6 +48,10 @@
 </section>
 @endsection
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+@endpush
+
 @section('content')
 @php
     // Jika ada error validasi, bagian form langsung tampil tanpa animasi supaya pesan error terlihat.
@@ -125,6 +129,7 @@
                                     <input class="form-control @error('landmark') is-invalid @enderror" id="landmark" name="landmark" value="{{ old('landmark') }}" maxlength="150" placeholder="Nama jalan, nomor, warna pagar, atau dekat warung">
                                     @error('landmark') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
+                                @include('public._map-picker')
                             </div>
                         </fieldset>
 
@@ -168,6 +173,12 @@
                             <div class="eyebrow mb-1">Ringkasan</div>
                             <div id="summaryLines" class="small d-flex flex-column gap-1"><span class="text-muted">Belum ada sayur dipilih.</span></div>
                         </div>
+                        <dl class="order-costs small mb-0" aria-live="polite">
+                            <div><dt>Subtotal sayur</dt><dd class="num" id="summarySubtotal">Rp 0</dd></div>
+                            <div><dt>Jarak</dt><dd id="summaryDistance">Pilih kecamatan dulu</dd></div>
+                            <div><dt>Ongkir</dt><dd class="num" id="summaryFee">—</dd></div>
+                        </dl>
+                        <div id="shippingError" class="alert alert-danger small mb-0 d-none" role="alert"></div>
                         <div class="d-flex justify-content-between align-items-baseline border-top pt-3">
                             <span class="fw-semibold">Total</span>
                             <span class="fs-4 fw-bold num" id="summaryTotal">Rp 0</span>
@@ -183,6 +194,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script>
     // Alur: pilih sayur -> isi alamat -> jumlah (mulai 1 kg) dan tanggal kirim.
     // Perhitungan dan validasi final tetap dilakukan di server.
@@ -198,6 +210,12 @@
     const stepJumlah = document.getElementById('stepJumlah');
     const submitBtn = document.getElementById('orderSubmit');
     let areaId = '';
+    // Pratinjau ongkir dari server. quote hanya berlaku untuk kecamatan + titik yang sama (key).
+    let quote = null, quoteTimer = null, goods = 0, submitting = false;
+    const shippingUrl = @json(route('shipping.preview'));
+    const token = document.querySelector('#orderForm [name=_token]').value;
+    const point = () => ({ lat: document.getElementById('lat').value, lng: document.getElementById('lng').value });
+    const quoteKey = () => [areaId, point().lat, point().lng].join('|');
 
     const selected = () => picks.filter(p => p.checked);
     const totalKg = () => selected().reduce((s, p) => s + num(qtyInput(p.dataset.id).value), 0);
@@ -218,8 +236,6 @@
         document.getElementById('emptyPick').classList.toggle('d-none', sel.length > 0);
         stepAlamat.disabled = sel.length === 0;
         stepJumlah.disabled = sel.length === 0 || !areaId;
-        submitBtn.disabled = sel.length === 0 || !areaId;
-        document.getElementById('submitHint').classList.toggle('d-none', !submitBtn.disabled);
 
         updateSummary();
     }
@@ -244,9 +260,55 @@
             }
         });
         document.getElementById('summaryLines').innerHTML = lines.join('') || '<span class="text-muted">Belum ada sayur dipilih.</span>';
-        document.getElementById('summaryTotal').textContent = rupiah(total);
-
+        goods = total;
         updateButtons();
+        showCosts();
+        scheduleQuote();
+    }
+
+    function showCosts() {
+        const q = quote && quote.key === quoteKey() ? quote : null;
+        const error = q && q.pesan_error ? q.pesan_error : '';
+        document.getElementById('summarySubtotal').textContent = rupiah(goods);
+        document.getElementById('summaryDistance').textContent = !areaId ? 'Pilih kecamatan dulu'
+            : !q ? 'Menghitung…'
+            : q.failed ? 'Dihitung saat memesan'
+            : q.jarak_km.toLocaleString('id-ID') + ' km · ' + (q.sumber === 'osm' ? 'dihitung lewat OpenStreetMap' : 'perkiraan jarak kecamatan');
+        const known = q && !q.failed && !error;
+        document.getElementById('summaryFee').textContent = known ? rupiah(q.ongkir) : '—';
+        document.getElementById('summaryTotal').textContent = rupiah(known ? goods + q.ongkir : goods);
+        const box = document.getElementById('shippingError');
+        box.textContent = error;
+        box.classList.toggle('d-none', !error);
+        submitBtn.disabled = submitting || selected().length === 0 || !areaId || !!error;
+        document.getElementById('submitHint').classList.toggle('d-none', selected().length > 0 && !!areaId);
+    }
+
+    // Dipanggil setiap kecamatan, titik peta, atau jumlah berubah; dikirim 500 ms setelah perubahan terakhir.
+    function scheduleQuote(delay = 500) {
+        clearTimeout(quoteTimer);
+        if (!areaId || !selected().length) return;
+        quoteTimer = setTimeout(fetchQuote, delay);
+    }
+
+    async function fetchQuote() {
+        const key = quoteKey();
+        const body = new FormData();
+        body.append('_token', token);
+        body.append('area_id', areaId);
+        if (point().lat) { body.append('lat', point().lat); body.append('lng', point().lng); }
+        selected().forEach(p => body.append('qty[' + p.dataset.id + ']', qtyInput(p.dataset.id).value || 0));
+        try {
+            const res = await fetch(shippingUrl, { method: 'POST', body, headers: { Accept: 'application/json' } });
+            // Terlalu sering: angka lama tetap dipakai, coba lagi setelah jeda yang diminta server.
+            if (res.status === 429) return scheduleQuote(1000 * (parseInt(res.headers.get('Retry-After'), 10) || 20));
+            if (!res.ok) throw new Error(res.status);
+            const data = await res.json();
+            if (key === quoteKey()) quote = Object.assign(data, { key });
+        } catch (e) {
+            if (key === quoteKey()) quote = { key, failed: true };
+        }
+        showCosts();
     }
 
     function updateAddress() {
@@ -263,6 +325,7 @@
         render();
     });
     document.getElementById('landmark').addEventListener('input', updateAddress);
+    document.addEventListener('lokasiberubah', () => { showCosts(); scheduleQuote(); });
 
     picks.forEach(p => p.addEventListener('change', render));
     document.querySelectorAll('[data-qty-step]').forEach(btn => btn.addEventListener('click', () => {
@@ -274,6 +337,7 @@
     document.querySelectorAll('.qty-input').forEach(input => input.addEventListener('input', updateSummary));
 
     document.getElementById('orderForm').addEventListener('submit', () => {
+        submitting = true;
         submitBtn.disabled = true;
         submitBtn.textContent = 'Menyimpan pesanan…';
     });
@@ -290,4 +354,5 @@
         render();
     })();
 </script>
+<script src="{{ asset('js/peta-antar.js') }}"></script>
 @endpush
