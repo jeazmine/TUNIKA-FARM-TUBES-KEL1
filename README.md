@@ -46,13 +46,39 @@ stateDiagram-v2
 ## Aturan pesanan
 
 - Harga per kg **sama untuk semua pembeli**.
-- Minimal dihitung dari **total kg** semua sayur dalam satu pesanan, tergantung jarak area:
-  - jarak **sampai 20 km** (termasuk tepat 20 km): minimal **10 kg**
-  - jarak **di atas 20 km**: minimal **50 kg**
-- Jumlah bebas (boleh 1 angka di belakang koma, misalnya 10,5 kg) selama tidak melebihi stok.
+- Pesan mulai **1 kg per jenis sayur** (boleh 1 angka di belakang koma, misalnya 1,5 kg), tidak melebihi stok.
+- **Total = harga sayur + ongkir.**
 - Pengiriman hanya **Senin, Rabu, Jumat**.
 - Pembeli dikenali dari nomor WhatsApp (format `+62`, `62`, dan `08` disamakan).
-- Harga disimpan juga di `order_items.price_per_kg`, jadi perubahan harga tidak mengubah pesanan lama.
+- Harga disimpan juga di `order_items.price_per_kg`, dan ongkir di `orders.shipping_fee`, jadi perubahan tarif tidak mengubah pesanan lama.
+
+## Ongkir
+
+```
+ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas ke Rp 1.000
+```
+
+| Pengaturan `.env` | Bawaan | Arti |
+|---|---|---|
+| `ONGKIR_PER_KM` | 2000 | tarif per km |
+| `ONGKIR_MINIMAL` | 10000 | ongkir paling murah |
+| `JARAK_MAKS_KM` | 40 | lebih jauh dari ini, pesanan ditolak |
+| `FARM_LAT`, `FARM_LNG` | kosong | koordinat kebun (**wajib diisi** agar jarak peta dipakai) |
+| `OSM_USER_AGENT` | `TunikaFarm/1.0` | nama aplikasi + email kontak pemilik, diwajibkan Nominatim |
+
+**Sumber jarak**
+
+| Sumber | Kapan dipakai |
+|---|---|
+| `osm`: jarak jalan dari OSRM | pembeli menandai titik di peta, koordinat kebun sudah diisi, dan OSRM bisa dihubungi |
+| `kecamatan`: `areas.distance_km` | tanpa titik peta, koordinat kebun kosong, OSRM gagal atau lebih dari 5 detik, atau tidak ada internet |
+
+- Layanan OpenStreetMap (peta, pencarian alamat Nominatim, rute OSRM) **butuh internet**, tanpa API key. Aplikasi **tetap jalan offline**: ongkir memakai jarak kecamatan dan form tetap bisa dikirim.
+- Semua panggilan ke Nominatim dan OSRM dilakukan server Laravel (`GeocodingService`, `DistanceService`). Browser pembeli hanya memuat gambar peta dari `tile.openstreetmap.org`.
+- Pencarian alamat hanya berjalan saat tombol **Cari** ditekan. Hasil pencarian disimpan di cache 7 hari, jarak rute 1 hari.
+- Ongkir dihitung server saat pembeli menekan "Pesan dan lanjut bayar", lalu dikunci sampai bukti diunggah supaya nominal transfer tidak berubah.
+- Pesanan WhatsApp yang dicatat staf memakai jarak kecamatan pelanggan.
+- Server publik OSRM dan Nominatim adalah layanan gratis tanpa jaminan, dengan batas pemakaian wajar.
 
 ## Meja produksi
 
@@ -74,6 +100,7 @@ stateDiagram-v2
 
 ## Fitur pembeli
 
+- Titik antar di peta (opsional): cari alamat, geser penanda, atau pakai lokasi saya. Ringkasan menampilkan subtotal, jarak, ongkir, dan total.
 - Form pesan bertahap tanpa login, lalu halaman bayar (rekening atau QRIS) untuk unggah bukti (JPG, PNG, atau PDF, maksimal 2 MB).
 - **Struk pesanan** dengan tombol salin kode dan **unduh PNG**.
 - **Link status unik** per pesanan (`/pesanan/{token}`), tanpa login. Di sini pembeli juga mengunggah ulang bukti yang ditolak.
@@ -89,7 +116,7 @@ stateDiagram-v2
 | 02 | Dua peran dengan hak akses berbeda | Kolom `users.role`, `RoleMiddleware`, menu sidebar berbeda |
 | 03 | CRUD minimal 3 data master | Produk, Pelanggan, Area pengiriman, Pengguna, Pengeluaran |
 | 04 | Satu alur transaksi inti + status | Pesanan: menunggu verifikasi → diproses → dikirim → selesai (atau ditolak / dibatalkan) |
-| 05 | Perhitungan otomatis | Total pesanan, stok ditahan dan dikembalikan, stok bertambah saat panen, status meja dari umur tanaman, laba = pemasukan − pengeluaran |
+| 05 | Perhitungan otomatis | Ongkir dari jarak, total pesanan, stok ditahan dan dikembalikan, stok bertambah saat panen, status meja dari umur tanaman, laba = pemasukan − pengeluaran |
 | 06 | Laporan + export CSV/PDF | `ReportController` (CSV dengan `fputcsv`, PDF dengan `barryvdh/laravel-dompdf`) |
 | 07 | Pencarian, filter, urutan | Halaman Pesanan, Pengeluaran, Pelanggan |
 | 08 | Validasi input & pesan error | Semua form; pesan Bahasa Indonesia di `lang/id/validation.php` |
@@ -102,7 +129,7 @@ stateDiagram-v2
 - Composer
 - MySQL / MariaDB (XAMPP atau Laragon)
 
-Bootstrap, font, dan skrip disimpan di folder `public/`, jadi aplikasi jalan tanpa internet. Tidak perlu `npm install`.
+Bootstrap, Leaflet, font, dan skrip disimpan di folder `public/`, jadi aplikasi jalan tanpa internet. Tidak perlu `npm install`.
 
 ## Cara instal
 
@@ -126,6 +153,7 @@ Untuk database yang sudah berisi data, cukup jalankan `php artisan migrate` (tan
 Isi tujuan transfer di `.env`: `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, `PAYMENT_ACCOUNT_HOLDER`.
 Untuk QRIS, taruh gambarnya di `storage/app/public/`, isi `PAYMENT_QRIS_IMAGE` dengan nama filenya, lalu jalankan `php artisan storage:link`.
 Link status di pesan WhatsApp memakai `APP_URL`.
+Untuk ongkir, isi `FARM_LAT`, `FARM_LNG`, dan `OSM_USER_AGENT` (lihat bagian Ongkir).
 
 ### Akun demo
 
@@ -208,7 +236,13 @@ erDiagram
         string cancel_note
         date paid_at
         enum source "website | whatsapp"
-        bigint total
+        bigint subtotal
+        bigint shipping_fee
+        decimal shipping_distance_km
+        string distance_source "osm | kecamatan"
+        decimal dest_lat
+        decimal dest_lng
+        bigint total "subtotal + ongkir"
         string notes }
     order_items { bigint id PK
         bigint order_id FK
@@ -236,6 +270,7 @@ Tabel `customers` masih punya kolom lama `type` yang tidak dipakai aplikasi.
 app/
   Http/Controllers/
     Public/CatalogController.php      katalog + form pesan
+    Public/LocationController.php     cari alamat + pratinjau ongkir (JSON)
     Public/PaymentController.php      halaman bayar, unggah bukti, struk
     Public/OrderStatusController.php  link status unik + unggah ulang bukti
     Public/TrackOrderController.php   cek pesanan + lupa kode
@@ -252,11 +287,14 @@ app/
     AreaController.php                area pengiriman (pemilik)
     UserController.php                pengguna (pemilik)
   Http/Middleware/RoleMiddleware.php  pembatasan per peran
+  Services/ShippingService.php        rumus ongkir dan batas jarak
+  Services/DistanceService.php        jarak OSRM + cadangan kecamatan
+  Services/GeocodingService.php       pencarian alamat Nominatim
   Services/OrderService.php           logika pesanan & stok (dipakai pembeli dan staf)
   Models/                             Eloquent model + relasi
   Console/Commands/ResetTransaksi.php command reset data uji coba
   helpers.php                         rupiah(), fmt_kg(), tgl()
-config/tunika.php                     template pesan WhatsApp
+config/tunika.php                     ongkir, koordinat kebun, template WhatsApp
 config/payment.php                    tujuan transfer
 database/migrations/                  struktur tabel
 database/seeders/                     data awal, akun demo, area, meja
@@ -267,8 +305,8 @@ lang/id/validation.php                pesan validasi Bahasa Indonesia
 
 ## Urutan demo (10 menit)
 
-1. Buka halaman pembeli, pilih area dekat, pesan selada 20 kg dan pakcoy 10 kg.
-2. Coba isi form salah (nomor WA asal, total di bawah minimal) untuk menunjukkan validasi.
+1. Buka halaman pembeli, pesan selada 2 kg dan pakcoy 1 kg, pilih kecamatan, lalu tandai titik di peta.
+2. Coba isi form salah (nomor WA asal, jumlah 0,5 kg) untuk menunjukkan validasi.
 3. Unggah bukti transfer, tunjukkan struk, unduh PNG, buka link status.
 4. Login sebagai **staf**: verifikasi pembayaran, lalu tekan "Kabari pelanggan via WA".
 5. Ubah status ke Dikirim lalu Selesai.
@@ -278,7 +316,8 @@ lang/id/validation.php                pesan validasi Bahasa Indonesia
 
 ## Bahan latihan live code
 
-- **Ubah minimal pesanan** → konstanta `Area::MIN_KG_NEAR` / `Area::MIN_KG_FAR`.
+- **Ubah tarif ongkir** → `ONGKIR_PER_KM` di `.env`; rumusnya di `ShippingService::fee()`.
+- **Ubah jumlah minimal per sayur** → `OrderService::MIN_KG`.
 - **Ubah umur panen atau estimasi per meja** → `ProductionTable::UMUR_PANEN_HARI` / `ESTIMASI_KG_PER_MEJA`.
 - **Ubah urutan pesanan** → tambah opsi di `OrderController::index()`.
 - **Tambah kategori pengeluaran** → `Expense::CATEGORIES`.
