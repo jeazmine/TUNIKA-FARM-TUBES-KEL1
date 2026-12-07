@@ -8,13 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Area pengiriman (kota + kecamatan) beserta jarak ke kebun. */
 class Area extends Model
 {
-    /** Batas jarak (km). Sampai batas ini, termasuk tepat 20 km, dihitung dekat. */
-    public const FAR_KM = 20;
-
-    /** Minimal total kg satu pesanan untuk area dekat dan jauh. */
-    public const MIN_KG_NEAR = 10;
-    public const MIN_KG_FAR = 50;
-
     protected $fillable = ['city', 'district', 'distance_km'];
 
     protected function casts(): array
@@ -25,12 +18,6 @@ class Area extends Model
     public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);
-    }
-
-    /** Minimal total kg satu pesanan untuk area ini. */
-    public function minKg(): int
-    {
-        return $this->distance_km > self::FAR_KM ? self::MIN_KG_FAR : self::MIN_KG_NEAR;
     }
 
     public function label(): string

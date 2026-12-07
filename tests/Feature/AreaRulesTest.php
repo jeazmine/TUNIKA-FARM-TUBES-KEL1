@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Minimal pesanan berdasarkan jarak area pembeli. */
+/** Aturan jumlah pesanan, area pengiriman, dan form pembeli. */
 class AreaRulesTest extends TestCase
 {
     use RefreshDatabase;
@@ -47,35 +47,17 @@ class AreaRulesTest extends TestCase
         return $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')]);
     }
 
-    public function test_5_km_pesan_9_kg_ditolak(): void
+    public function test_pesan_1_kg_diterima_di_area_jauh(): void
     {
-        $this->order('Kecamatan Dekat 2', [$this->selada->id => 9])
-            ->assertSessionHasErrors(['qty' => 'Total pesanan minimal 10 kg untuk Kecamatan Dekat 2 (5 km). Pesananmu baru 9 kg.']);
+        $this->order('Kecamatan Jauh 1', [$this->selada->id => 1])->assertRedirect();
+        $this->assertDatabaseHas('orders', ['status' => 'menunggu_verifikasi', 'source' => 'website']);
+    }
+
+    public function test_kurang_dari_1_kg_per_sayur_ditolak(): void
+    {
+        $this->order('Kecamatan Dekat 2', [$this->selada->id => 5, $this->pakcoy->id => '0,5'])
+            ->assertSessionHasErrors(['qty.'.$this->pakcoy->id => 'Jumlah Pakcoy minimal 1 kg.']);
         $this->assertDatabaseMissing('customers', ['whatsapp' => '081299990001']);
-    }
-
-    public function test_5_km_pesan_10_kg_selada_berhasil_rp_250000(): void
-    {
-        $this->order('Kecamatan Dekat 2', [$this->selada->id => 10])->assertRedirect();
-        $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'menunggu_verifikasi', 'source' => 'website']);
-    }
-
-    public function test_tepat_20_km_pesan_10_kg_berhasil(): void
-    {
-        $this->order('Kecamatan Batas', [$this->selada->id => 10])->assertRedirect();
-        $this->assertDatabaseHas('orders', ['total' => 250000]);
-    }
-
-    public function test_22_km_pesan_40_kg_ditolak(): void
-    {
-        $this->order('Kecamatan Jauh 1', [$this->selada->id => 40])
-            ->assertSessionHasErrors(['qty' => 'Total pesanan minimal 50 kg untuk Kecamatan Jauh 1 (22 km). Pesananmu baru 40 kg.']);
-    }
-
-    public function test_30_km_selada_40_dan_pakcoy_10_berhasil_karena_total_50(): void
-    {
-        $this->order('Kecamatan Jauh 3', [$this->selada->id => 40, $this->pakcoy->id => 10])->assertRedirect();
-        $this->assertDatabaseHas('orders', ['total' => 40 * 25000 + 10 * 22000]);
     }
 
     public function test_tanpa_kecamatan_ditolak(): void
@@ -126,20 +108,14 @@ class AreaRulesTest extends TestCase
         $this->assertDatabaseMissing('areas', ['id' => $free->id]);
     }
 
-    public function test_pesanan_wa_staf_memakai_minimal_area_pelanggan(): void
+    public function test_pesanan_wa_staf_boleh_1_kg(): void
     {
         $staf = User::where('role', 'staf')->first();
-        $customer = Customer::where('area_id', Area::where('district', 'Kecamatan Jauh 1')->value('id'))->first()
-            ?? tap(Customer::first(), fn ($c) => $c->update(['area_id' => Area::where('district', 'Kecamatan Jauh 1')->value('id')]));
 
         $this->actingAs($staf)->post('/admin/pesanan', [
-            'customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 20],
-        ])->assertSessionHasErrors('qty');
-
-        $this->actingAs($staf)->post('/admin/pesanan', [
-            'customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 50],
+            'customer_id' => Customer::first()->id, 'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 1],
             'proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg'),
-        ])->assertRedirect();
+        ])->assertSessionHasNoErrors()->assertRedirect();
     }
 
     public function test_pesanan_wa_ditolak_jika_pelanggan_belum_punya_area(): void
@@ -198,7 +174,7 @@ class AreaRulesTest extends TestCase
         // tombol + dan - ada di bagian jumlah (satu pasang per sayur), tidak ada di kartu katalog
         $this->assertSame(2 * \App\Models\Product::where('is_active', true)->count(), substr_count($html, 'data-qty-step="'));
         $this->assertStringNotContainsString('data-step=', $html);
-        // batas stok pada tiap kolom jumlah harus valid, karena skrip memakainya untuk mengisi minimal otomatis
+        // batas stok pada tiap kolom jumlah harus valid, karena skrip memakainya untuk tombol tambah
         $this->assertSame(\App\Models\Product::where('is_active', true)->count(), preg_match_all('/id="qty-\d+"[^>]*?\smax="\d+(\.\d+)?"/s', $html));
         $this->assertStringNotContainsString('name="type"', $html);
         $this->assertStringNotContainsString('Resto', $html);

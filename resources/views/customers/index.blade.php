@@ -19,7 +19,7 @@
             <tbody>
                 @forelse ($customers as $c)
                     <tr>
-                        <td class="fw-bold">{{ $c->name }}</td><td class="num">{{ $c->whatsapp }}</td><td>{{ $c->area ? $c->area->district.', '.$c->area->city : 'Belum diisi' }}@if ($c->area)<div class="small text-muted">{{ $c->area->distanceText() }} · min. {{ $c->area->minKg() }} kg</div>@endif</td><td>{{ $c->address }}</td>
+                        <td class="fw-bold">{{ $c->name }}</td><td class="num">{{ $c->whatsapp }}</td><td>{{ $c->area ? $c->area->district.', '.$c->area->city : 'Belum diisi' }}@if ($c->area)<div class="small text-muted">{{ $c->area->distanceText() }}</div>@endif</td><td>{{ $c->address }}</td>
                         <td class="text-end">{{ $c->orders_count }}</td><td class="text-end text-nowrap">{{ rupiah($c->spent) }}</td>
                         <td><div class="d-flex gap-1 justify-content-end">
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('customers.edit', $c) }}">Ubah</a>

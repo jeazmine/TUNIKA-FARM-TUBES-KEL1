@@ -50,7 +50,7 @@ class CatalogController extends Controller
         $items = [];
         $itemErrors = [];
         try {
-            $items = $orders->buildItems($request->input('qty', []), Area::find($request->input('area_id')));
+            $items = $orders->buildItems($request->input('qty', []));
         } catch (ValidationException $e) {
             $itemErrors = $e->errors();
         }

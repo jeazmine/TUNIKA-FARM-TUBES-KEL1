@@ -1,12 +1,12 @@
 {{--
     Pilih Kota/Kabupaten lalu Kecamatan. Kecamatan tersaring sesuai kota.
-    Setelah kecamatan dipilih, tampil jarak dan minimal pesanan.
+    Setelah kecamatan dipilih, tampil perkiraan jaraknya dari kebun.
     Parameter: $areas (koleksi Area), $selectedId (area terpilih atau null).
 --}}
 @php
     $selected = $areas->firstWhere('id', (int) $selectedId);
     $cities = $areas->pluck('city')->unique()->sort()->values();
-    $areaData = $areas->map(fn ($a) => ['id' => $a->id, 'city' => $a->city, 'district' => $a->district, 'km' => $a->distanceText(), 'min' => $a->minKg()])->values();
+    $areaData = $areas->map(fn ($a) => ['id' => $a->id, 'city' => $a->city, 'district' => $a->district, 'km' => $a->distanceText()])->values();
 @endphp
 @if ($areas->isEmpty())
     <div class="alert alert-warning mb-0">Belum ada area pengiriman yang terdaftar, jadi pesanan belum bisa diproses.</div>
@@ -53,8 +53,8 @@
 
             function showInfo() {
                 const a = areas.find(x => String(x.id) === district.value);
-                info.textContent = a ? 'Jarak sekitar ' + a.km + ' · minimal pesanan ' + a.min + ' kg' : '';
-                document.dispatchEvent(new CustomEvent('areachange', { detail: { min: a ? a.min : 0, id: a ? String(a.id) : '', district: a ? a.district : '', city: a ? a.city : '', km: a ? a.km : '' } }));
+                info.textContent = a ? 'Jarak sekitar ' + a.km : '';
+                document.dispatchEvent(new CustomEvent('areachange', { detail: { id: a ? String(a.id) : '', district: a ? a.district : '', city: a ? a.city : '', km: a ? a.km : '' } }));
             }
 
             city.addEventListener('change', () => { fillDistricts(null); showInfo(); });

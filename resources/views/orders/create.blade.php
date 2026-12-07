@@ -12,7 +12,7 @@
             <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id">
                 <option value="">Pilih pelanggan…</option>
                 @foreach ($customers as $customer)
-                    <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->area ? $customer->area->label().', '.$customer->area->distanceText().', min. '.$customer->area->minKg().' kg' : 'area belum diisi' }}</option>
+                    <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->area ? $customer->area->label().', '.$customer->area->distanceText().' : 'area belum diisi' }}</option>
                 @endforeach
             </select>
             @error('customer_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -28,7 +28,7 @@
                 </div>
             @endforeach
         </div>
-        <div class="form-text mt-0">Minimal dihitung dari total kg semua sayur, sesuai jarak area pelanggan.</div>
+        <div class="form-text mt-0">Minimal 1 kg per jenis sayur.</div>
         @error('qty') <div class="text-danger small">{{ $message }}</div> @enderror
         <div>
             <label class="form-label" for="delivery_date">Tanggal kirim</label>

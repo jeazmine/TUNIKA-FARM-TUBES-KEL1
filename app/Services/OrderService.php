@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
-use App\Models\Area;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -18,30 +17,33 @@ use Illuminate\Validation\ValidationException;
  */
 class OrderService
 {
+    /** Jumlah paling sedikit untuk satu jenis sayur (kg). */
+    public const MIN_KG = 1;
+
     /**
      * Ubah input "qty[product_id] => kg" menjadi daftar item.
-     * Aturan: jumlah boleh desimal 1 angka, tidak melebihi stok, dan total kg
-     * seluruh sayur dalam satu pesanan minimal sesuai jarak area pembeli.
+     * Aturan: tiap sayur minimal 1 kg, boleh desimal 1 angka, dan tidak melebihi stok.
      */
-    public function buildItems(array $qty, ?Area $area = null): array
+    public function buildItems(array $qty): array
     {
         $errors = [];
         $items = [];
         $products = Product::where('is_active', true)->get()->keyBy('id');
 
         foreach ($qty as $productId => $value) {
-            if ($value === null || $value === '' || (float) $value == 0) {
+            $value = str_replace(',', '.', (string) $value);
+            if ($value === '' || (float) $value == 0) {
                 continue;
             }
             $product = $products->get((int) $productId);
             if (! $product) {
                 continue;
             }
-            $kg = (float) str_replace(',', '.', $value);
+            $kg = (float) $value;
             $key = "qty.$productId";
 
-            if ($kg <= 0) {
-                $errors[$key] = "Jumlah {$product->name} harus lebih dari 0.";
+            if ($kg < self::MIN_KG) {
+                $errors[$key] = "Jumlah {$product->name} minimal ".self::MIN_KG.' kg.';
             } elseif (abs($kg * 10 - round($kg * 10)) > 0.0001) {
                 $errors[$key] = "Jumlah {$product->name} maksimal 1 angka di belakang koma, misalnya 10,5 kg.";
             } elseif ($kg > $product->stock_kg) {
@@ -53,14 +55,6 @@ class OrderService
 
         if (! $items && ! $errors) {
             $errors['qty'] = 'Pilih minimal satu sayur dengan jumlah lebih dari 0.';
-        }
-
-        // Minimal dihitung dari TOTAL kg semua sayur, bukan per jenis.
-        if ($items && ! $errors && $area) {
-            $total = round(array_sum(array_column($items, 'qty')), 1);
-            if ($total < $area->minKg()) {
-                $errors['qty'] = "Total pesanan minimal {$area->minKg()} kg untuk {$area->district} ({$area->distanceText()}). Pesananmu baru ".fmt_kg($total).'.';
-            }
         }
 
         if ($errors) {
