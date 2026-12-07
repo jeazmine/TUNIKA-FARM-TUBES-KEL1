@@ -84,7 +84,7 @@ class OrderStatusLinkTest extends TestCase
         $order = $this->placeOrder();
 
         $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '+62 812-9999-0001'])->assertOk()
-            ->assertSee($order->code)->assertSee('Rp 250.000')->assertSee('Lihat detail')
+            ->assertSee($order->code)->assertSee('Rp 260.000')->assertSee('Lihat detail')
             ->assertDontSee('Pagar biru rahasia')->assertDontSee('catatan pribadi')->assertDontSee('bukti-bayar');
 
         $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '081200000000'])->assertOk()->assertSee('Belum ada pesanan dengan nomor ini');

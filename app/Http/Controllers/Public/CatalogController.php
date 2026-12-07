@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\OrderService;
+use App\Services\ShippingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function store(Request $request, OrderService $orders)
+    public function store(Request $request, OrderService $orders, ShippingService $shipping)
     {
         $request->merge(['whatsapp' => Customer::normalizeWhatsapp($request->input('whatsapp'))]);
 
@@ -37,6 +38,8 @@ class CatalogController extends Controller
             'delivery_date' => ['required', Rule::in(Order::deliveryDates())],
             'notes' => ['nullable', 'string', 'max:200'],
             'qty' => ['array'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
         ], [
             'whatsapp.regex' => 'Nomor WhatsApp harus diawali 08 dan berisi 10–13 angka.',
             'area_id.required' => 'Pilih kota dan kecamatan pengiriman.',
@@ -61,6 +64,16 @@ class CatalogController extends Controller
         });
         $data = $validator->validate();
 
+        // Ongkir selalu dihitung di server; angka dari browser tidak dipakai.
+        $quote = $shipping->quote(
+            Area::findOrFail($data['area_id']),
+            isset($data['lat']) ? (float) $data['lat'] : null,
+            isset($data['lng']) ? (float) $data['lng'] : null,
+        );
+        if ($quote['error']) {
+            throw ValidationException::withMessages(['area_id' => $quote['error']]);
+        }
+
         // Belum ada pesanan yang tersimpan: data ditahan di sesi sampai bukti transfer diunggah.
         session()->put('pending_order', [
             'name' => $data['name'],
@@ -69,6 +82,8 @@ class CatalogController extends Controller
             'landmark' => $data['landmark'],
             'delivery_date' => $data['delivery_date'],
             'notes' => $data['notes'] ?? null,
+            // Dikunci di sini supaya nominal yang ditransfer pembeli sama dengan yang disimpan.
+            'shipping' => $quote,
             'qty' => collect($items)->mapWithKeys(fn ($i) => [$i['product']->id => $i['qty']])->all(),
         ]);
 

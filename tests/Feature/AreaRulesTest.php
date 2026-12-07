@@ -69,7 +69,7 @@ class AreaRulesTest extends TestCase
     public function test_jumlah_desimal_satu_angka_boleh_dua_angka_tidak(): void
     {
         $this->order('Kecamatan Dekat 2', [$this->selada->id => '10,5'])->assertRedirect();
-        $this->assertDatabaseHas('orders', ['total' => 262500]);
+        $this->assertDatabaseHas('orders', ['subtotal' => 262500, 'total' => 272500]);
 
         $this->order('Kecamatan Dekat 2', [$this->selada->id => '10,55'])
             ->assertSessionHasErrors('qty.'.$this->selada->id);
@@ -148,7 +148,7 @@ class AreaRulesTest extends TestCase
             ])->assertRedirect(route('pay.create'));
             $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')])->assertRedirect();
         }
-        $this->assertSame(3, Order::where('total', 250000)->whereHas('customer', fn ($q) => $q->where('name', 'like', 'Pembeli %'))->count());
+        $this->assertSame(3, Order::where('subtotal', 250000)->where('total', 260000)->whereHas('customer', fn ($q) => $q->where('name', 'like', 'Pembeli %'))->count());
     }
 
     public function test_form_pembeli_tidak_menanyakan_jenis_dan_alamat_dibentuk_dari_pilihan(): void

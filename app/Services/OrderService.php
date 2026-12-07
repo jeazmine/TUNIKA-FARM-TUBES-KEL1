@@ -66,14 +66,15 @@ class OrderService
 
     /**
      * Simpan pesanan SETELAH bukti transfer ada. Stok dicek ulang dan langsung ditahan (dikurangi).
+     * $shipping adalah hasil ShippingService::quote() yang dihitung server.
      * $verified = true untuk pesanan WhatsApp yang dicatat staf: pembayaran sudah diterima, langsung diproses.
      */
-    public function place(Customer $customer, array $items, string $deliveryDate, string $source, ?string $notes, UploadedFile $proof, bool $verified = false): Order
+    public function place(Customer $customer, array $items, string $deliveryDate, string $source, ?string $notes, UploadedFile $proof, array $shipping, bool $verified = false): Order
     {
         $path = $proof->store('bukti-bayar');
 
         try {
-            return DB::transaction(function () use ($customer, $items, $deliveryDate, $source, $notes, $path, $verified) {
+            return DB::transaction(function () use ($customer, $items, $deliveryDate, $source, $notes, $path, $verified, $shipping) {
                 // Kunci baris produk, cek stok sekali lagi, lalu kurangi.
                 $errors = [];
                 foreach ($items as $item) {
@@ -97,9 +98,14 @@ class OrderService
                     'paid_at' => $verified ? today() : null,
                     'source' => $source,
                     'notes' => $notes,
+                    'shipping_fee' => $shipping['fee'],
+                    'shipping_distance_km' => $shipping['km'],
+                    'distance_source' => $shipping['source'],
+                    'dest_lat' => $shipping['lat'],
+                    'dest_lng' => $shipping['lng'],
                 ]);
 
-                $total = 0;
+                $goods = 0;
                 foreach ($items as $item) {
                     $subtotal = (int) round($item['qty'] * $item['product']->price_per_kg);
                     $order->items()->create([
@@ -109,9 +115,10 @@ class OrderService
                         'subtotal' => $subtotal,
                     ]);
                     Product::whereKey($item['product']->id)->decrement('stock_kg', $item['qty']);
-                    $total += $subtotal;
+                    $goods += $subtotal;
                 }
-                $order->update(['total' => $total]);
+                $total = $goods + $shipping['fee'];
+                $order->update(['subtotal' => $goods, 'total' => $total]);
 
                 ActivityLog::record(
                     $verified

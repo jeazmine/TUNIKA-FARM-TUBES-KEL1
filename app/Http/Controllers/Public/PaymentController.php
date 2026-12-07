@@ -27,7 +27,7 @@ class PaymentController extends Controller
     public function create(OrderService $orders)
     {
         $pending = session('pending_order');
-        if (! $pending) {
+        if (! isset($pending['shipping'])) {
             return redirect()->route('catalog')->with('success', 'Isi pesanan dulu, lalu lanjut ke pembayaran.');
         }
 
@@ -45,7 +45,9 @@ class PaymentController extends Controller
             'pending' => $pending,
             'area' => $area,
             'lines' => $lines,
-            'total' => $total,
+            'subtotal' => $total,
+            'shipping' => $pending['shipping'],
+            'total' => $total + $pending['shipping']['fee'],
             'payment' => config('payment'),
             'configured' => filled(config('payment.account_number')) || filled(config('payment.qris_image')),
         ]);
@@ -55,7 +57,7 @@ class PaymentController extends Controller
     public function store(Request $request, OrderService $orders)
     {
         $pending = session('pending_order');
-        if (! $pending) {
+        if (! isset($pending['shipping'])) {
             return redirect()->route('catalog');
         }
 
@@ -87,7 +89,7 @@ class PaymentController extends Controller
                     'area_id' => $area->id,
                 ])->save();
 
-                return $orders->place($customer, $items, $pending['delivery_date'], 'website', $pending['notes'], $request->file('proof'));
+                return $orders->place($customer, $items, $pending['delivery_date'], 'website', $pending['notes'], $request->file('proof'), $pending['shipping']);
             });
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors());
