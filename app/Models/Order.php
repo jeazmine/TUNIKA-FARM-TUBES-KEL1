@@ -27,6 +27,7 @@ class Order extends Model
     protected $fillable = [
         'code', 'track_token', 'customer_id', 'delivery_date', 'status', 'payment_status',
         'payment_proof', 'payment_submitted_at', 'payment_reject_note', 'cancel_note', 'paid_at', 'source', 'total', 'notes',
+        'subtotal', 'shipping_fee', 'shipping_distance_km', 'distance_source', 'dest_lat', 'dest_lng',
     ];
 
     protected function casts(): array
@@ -36,6 +37,11 @@ class Order extends Model
             'paid_at' => 'date',
             'payment_submitted_at' => 'datetime',
             'total' => 'integer',
+            'subtotal' => 'integer',
+            'shipping_fee' => 'integer',
+            'shipping_distance_km' => 'float',
+            'dest_lat' => 'float',
+            'dest_lng' => 'float',
         ];
     }
 
@@ -66,6 +72,9 @@ class Order extends Model
             '{tanggal_kirim}' => tgl($this->delivery_date, 'l, j F Y'),
             '{link}' => $this->statusUrl(),
             '{alasan}' => (string) $this->payment_reject_note,
+            '{subtotal}' => rupiah($this->subtotal),
+            '{ongkir}' => rupiah($this->shipping_fee),
+            '{total}' => rupiah($this->total),
         ]);
 
         $number = preg_replace('/\D/', '', (string) $this->customer->whatsapp);
@@ -109,6 +118,16 @@ class Order extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    /** Link OpenStreetMap ke titik antar, atau null jika pembeli tidak menandai peta. */
+    public function mapUrl(): ?string
+    {
+        if ($this->dest_lat === null || $this->dest_lng === null) {
+            return null;
+        }
+
+        return "https://www.openstreetmap.org/?mlat={$this->dest_lat}&mlon={$this->dest_lng}#map=17/{$this->dest_lat}/{$this->dest_lng}";
     }
 
     public function itemsText(): string

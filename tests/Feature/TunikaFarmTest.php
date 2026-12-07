@@ -40,7 +40,7 @@ class TunikaFarmTest extends TestCase
         ])->assertRedirect(route('pay.create'));
         $this->post('/bayar', ['proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')])->assertRedirect();
 
-        $this->assertDatabaseHas('orders', ['total' => 250000, 'status' => 'menunggu_verifikasi', 'source' => 'website']);
+        $this->assertDatabaseHas('orders', ['subtotal' => 250000, 'status' => 'menunggu_verifikasi', 'source' => 'website']);
     }
 
     public function test_verifikasi_pembayaran_mengubah_status_menjadi_diproses(): void

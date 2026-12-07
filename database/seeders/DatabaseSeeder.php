@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductionTable;
 use App\Models\User;
+use App\Services\ShippingService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -123,6 +124,8 @@ class DatabaseSeeder extends Seeder
             $order->items()->create(['product_id' => $product->id, 'qty_kg' => $qty, 'price_per_kg' => $product->price_per_kg, 'subtotal' => $subtotal]);
             $total += $subtotal;
         }
-        $order->update(['total' => $total, 'created_at' => \Illuminate\Support\Carbon::parse($date)->subDays(2)]);
+        $km = (float) $customer->area->distance_km;
+        $fee = ShippingService::fee($km);
+        $order->update(['subtotal' => $total, 'shipping_fee' => $fee, 'shipping_distance_km' => $km, 'total' => $total + $fee, 'created_at' => \Illuminate\Support\Carbon::parse($date)->subDays(2)]);
     }
 }

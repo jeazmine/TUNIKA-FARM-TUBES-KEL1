@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\OrderService;
+use App\Services\ShippingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -48,7 +49,7 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(Request $request, OrderService $orders)
+    public function store(Request $request, OrderService $orders, ShippingService $shipping)
     {
         $validator = Validator::make($request->all(), [
             'customer_id' => ['required', 'exists:customers,id'],
@@ -84,7 +85,12 @@ class OrderController extends Controller
             }
         });
         $data = $validator->validate();
-        $order = $orders->place(Customer::find($data['customer_id']), $items, $data['delivery_date'], 'whatsapp', $data['notes'] ?? null, $request->file('proof'), verified: true);
+        // Ongkir pesanan WhatsApp dihitung dari kecamatan pelanggan.
+        $quote = $shipping->quote($customer->area);
+        if ($quote['error']) {
+            throw ValidationException::withMessages(['customer_id' => $quote['error']]);
+        }
+        $order = $orders->place($customer, $items, $data['delivery_date'], 'whatsapp', $data['notes'] ?? null, $request->file('proof'), $quote, verified: true);
 
         return redirect()->route('orders.show', $order)->with('success', "Pesanan {$order->code} tersimpan dan langsung diproses (lunas).");
     }
