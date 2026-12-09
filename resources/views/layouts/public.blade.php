@@ -102,9 +102,10 @@
 
                     @else
 
-                        {{-- Pelanggan yang belum login --}}
-                        <a class="{{ request()->routeIs('customer.login') ? 'active' : '' }}"
-                           href="{{ route('customer.login') }}">
+                        {{-- Menu masuk menuju pilihan login --}}
+                        <a class="{{ request()->routeIs('login.choice') ? 'active' : '' }}"
+                           href="{{ route('login.choice') }}"
+                           @if(request()->routeIs('login.choice')) aria-current="page" @endif>
                             Masuk
                         </a>
 
@@ -137,11 +138,6 @@
                 © {{ date('Y') }} Tunika Farm · Sayur hidroponik segar ·
                 Kirim Senin, Rabu, Jumat
             </span>
-
-            {{-- Login internal pemilik dan staf --}}
-            <a href="{{ route('login') }}">
-                Login staf
-            </a>
 
         </div>
     </footer>
