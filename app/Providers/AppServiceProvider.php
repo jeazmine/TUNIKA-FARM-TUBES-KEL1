@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -19,16 +20,50 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Paginator::useBootstrapFive();   // tampilan halaman (pagination) memakai Bootstrap
-        Carbon::setLocale('id');         // nama hari dan bulan dalam Bahasa Indonesia
-        // Batas percobaan agar form publik dan login tidak disalahgunakan
-        RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)->by(strtolower((string) $r->input('email')).'|'.$r->ip()));
-        RateLimiter::for('public-order', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
-        // Batasnya sama dengan public-order, tetapi hitungannya terpisah supaya pratinjau ongkir tidak memblokir pengiriman pesanan.
-        RateLimiter::for('location-search', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
-        RateLimiter::for('shipping-preview', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
-        RateLimiter::for('track-order', fn (Request $r) => Limit::perMinute(20)->by($r->ip()));
+        Paginator::useBootstrapFive();
+        Carbon::setLocale('id');
 
-        Route::resourceVerbs(['create' => 'baru', 'edit' => 'ubah']); // URL: /pelanggan/baru, /pelanggan/1/ubah
+        // Login staf dan pelanggan
+        RateLimiter::for('login', function (Request $request) {
+            return Limit::perMinute(5)->by(
+                strtolower((string) $request->input('whatsapp', $request->input('email')))
+                .'|'.$request->ip()
+            );
+        });
+
+        // Registrasi pelanggan
+        RateLimiter::for('customer-register', function (Request $request) {
+            return Limit::perHour(3)->by($request->ip());
+        });
+
+        // Pemesanan pelanggan
+        RateLimiter::for('public-order', function (Request $request) {
+            $customer = Auth::guard('customer')->user();
+
+            $key = $customer
+                ? 'customer-'.$customer->id
+                : 'guest-'.$request->ip();
+
+            return Limit::perMinutes(10, 3)->by($key);
+        });
+
+        // Pratinjau lokasi dan ongkir
+        RateLimiter::for('location-search', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
+        RateLimiter::for('shipping-preview', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
+        // Pengecekan pesanan
+        RateLimiter::for('track-order', function (Request $request) {
+            return Limit::perMinute(20)->by($request->ip());
+        });
+
+        Route::resourceVerbs([
+            'create' => 'baru',
+            'edit' => 'ubah',
+        ]);
     }
 }

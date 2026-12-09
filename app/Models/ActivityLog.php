@@ -3,21 +3,25 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
 
 class ActivityLog extends Model
 {
-    protected $fillable = ['user_id', 'actor', 'message'];
+    protected $fillable = [
+        'user_id',
+        'actor',
+        'message',
+    ];
 
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    /** Catat aktivitas. Jika tidak ada yang login, pelaku diisi nama pembeli. */
+    /**
+     * Catat aktivitas.
+     * user_id hanya boleh berasal dari akun staf/pemilik.
+     */
     public static function record(string $message, ?string $actor = null): void
     {
-        $user = auth()->user();
+        // Ambil akun staf/pemilik secara eksplisit.
+        $user = Auth::guard('web')->user();
+
         static::create([
             'user_id' => $user?->id,
             'actor' => $actor ?? $user?->name ?? 'Pembeli',

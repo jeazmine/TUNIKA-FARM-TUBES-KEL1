@@ -2,19 +2,40 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Customer extends Model
+class Customer extends Authenticatable
 {
-    protected $fillable = ['name', 'whatsapp', 'address', 'area_id'];
+    use HasFactory, Notifiable;
+
+    protected $fillable = [
+        'name',
+        'whatsapp',
+        'address',
+        'area_id',
+        'password',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+        ];
+    }
 
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
     }
-
 
     public function orders(): HasMany
     {
@@ -25,6 +46,7 @@ class Customer extends Model
     public static function normalizeWhatsapp(?string $number): string
     {
         $n = preg_replace('/[\s\-().]/', '', (string) $number);
+
         if (str_starts_with($n, '+62')) {
             $n = '0'.substr($n, 3);
         } elseif (str_starts_with($n, '62')) {
