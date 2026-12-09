@@ -29,6 +29,11 @@ use Illuminate\Support\Facades\Route;
 // Katalog tetap bisa dilihat tanpa login.
 Route::get('/', [CatalogController::class, 'index'])->name('catalog');
 
+// Halaman pilihan jenis login.
+Route::get('/pilih-login', function () {
+    return view('auth.choose-login');
+})->name('login.choice');
+
 Route::get('/lokasi/cari', [LocationController::class, 'search'])
     ->middleware('throttle:location-search')
     ->name('location.search');
@@ -102,7 +107,6 @@ Route::middleware('guest:customer')->group(function () {
     Route::post('/masuk', [CustomerAuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('customer.login.store');
-
 });
 
 Route::middleware('auth:customer')->group(function () {
@@ -125,7 +129,6 @@ Route::middleware('auth:customer')->group(function () {
     Route::post('/bayar', [PaymentController::class, 'store'])
         ->middleware('throttle:public-order')
         ->name('pay.store');
-
 });
 
 
