@@ -253,15 +253,9 @@
 
                                     </div>
 
-                                    @include('partials.area-picker', [
-                                        'areas' => $areas,
-                                        'selectedId' => old('area_id')
-                                    ])
 
-                                    <div id="addressPreview"
-                                         class="address-preview"
-                                         aria-live="off">
-                                        Alamat akan terbentuk dari kecamatan, kota, dan patokan.
+                                    <div id="addressPreview" class="address-preview" aria-live="polite">
+                                        Silakan tandai titik pengiriman pada peta dan isi patokan lokasi.
                                     </div>
 
                                     <div>
@@ -590,368 +584,417 @@
 @push('scripts')
 
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ asset('js/peta-antar.js') }}"></script>
 
 <script>
-    // Alur: pilih sayur -> isi alamat -> jumlah dan tanggal kirim.
-    // Perhitungan dan validasi final tetap dilakukan di server.
 
-    const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
-    const round1 = n => Math.round(n * 10) / 10;
-    const kg = n => round1(n).toLocaleString('id-ID') + ' kg';
-    const num = v => parseFloat(String(v).replace(',', '.')) || 0;
+// Alur: pilih sayur -> isi alamat -> tentukan titik peta -> jumlah dan pengiriman.
+// Perhitungan ongkir dan validasi final tetap dilakukan di server.
 
-    const picks = [...document.querySelectorAll('.product-pick-input')];
+const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const round1 = n => Math.round(n * 10) / 10;
+const kg = n => round1(n).toLocaleString('id-ID') + ' kg';
+const num = v => parseFloat(String(v).replace(',', '.')) || 0;
 
-    const qtyInput = id => document.getElementById('qty-' + id);
-    const qtyRow = id => document.querySelector('[data-qty-row="' + id + '"]');
+const picks = [...document.querySelectorAll('.product-pick-input')];
 
-    const stepAlamat = document.getElementById('stepAlamat');
-    const stepJumlah = document.getElementById('stepJumlah');
-    const submitBtn = document.getElementById('orderSubmit');
+const qtyInput = id => document.getElementById('qty-' + id);
+const qtyRow = id => document.querySelector('[data-qty-row="' + id + '"]');
 
-    let areaId = '';
+const stepAlamat = document.getElementById('stepAlamat');
+const stepJumlah = document.getElementById('stepJumlah');
+const submitBtn = document.getElementById('orderSubmit');
 
-    let quote = null;
-    let quoteTimer = null;
-    let goods = 0;
-    let submitting = false;
+let quote = null;
+let quoteTimer = null;
+let goods = 0;
+let submitting = false;
 
-    const shippingUrl = @json(route('shipping.preview'));
+const shippingUrl = @json(route('shipping.preview'));
 
-    const token = document.querySelector('#orderForm [name=_token]').value;
+const token = document.querySelector('#orderForm [name=_token]').value;
 
-    const point = () => ({
-        lat: document.getElementById('lat').value,
-        lng: document.getElementById('lng').value
+const point = () => ({
+    lat: document.getElementById('lat').value,
+    lng: document.getElementById('lng').value
+});
+
+const quoteKey = () => [
+    point().lat,
+    point().lng
+].join('|');
+
+const selected = () => picks.filter(p => p.checked);
+
+
+// =====================================================
+// RENDER PRODUK DAN TAHAP FORM
+// =====================================================
+
+function render() {
+    const sel = selected();
+
+    picks.forEach(p => {
+        const on = p.checked;
+        const id = p.dataset.id;
+        const input = qtyInput(id);
+
+        p.closest('.product-pick')
+            .classList.toggle('is-selected', on);
+
+        const state = document.querySelector(
+            '[data-state-for="' + id + '"]'
+        );
+
+        if (state && !p.disabled) {
+            state.textContent = on
+                ? 'Dipilih. Klik lagi untuk membatalkan'
+                : 'Klik untuk memilih';
+        }
+
+        qtyRow(id).hidden = !on;
+        input.disabled = !on;
+
+        if (!on) {
+            input.value = '';
+        } else if (input.value === '') {
+            input.value = 1;
+        }
     });
 
-    const quoteKey = () => [
-        areaId,
-        point().lat,
-        point().lng
-    ].join('|');
+    document.getElementById('emptyPick')
+        .classList.toggle('d-none', sel.length > 0);
 
-    const selected = () => picks.filter(p => p.checked);
+    stepAlamat.disabled = sel.length === 0;
 
-    function render() {
+    // Tahap jumlah aktif setelah produk dipilih.
+    // Titik peta tetap wajib sebelum pesanan dikirim.
+    stepJumlah.disabled = sel.length === 0;
 
-        const sel = selected();
+    updateSummary();
+}
 
-        picks.forEach(p => {
 
-            const on = p.checked;
-            const id = p.dataset.id;
-            const input = qtyInput(id);
+// =====================================================
+// TOMBOL TAMBAH DAN KURANG JUMLAH
+// =====================================================
 
-            p.closest('.product-pick')
-                .classList.toggle('is-selected', on);
+function updateButtons() {
+    document.querySelectorAll('[data-qty-step]').forEach(btn => {
+        const input = document.getElementById(btn.dataset.target);
+        const value = num(input.value);
 
-            const state = document.querySelector(
-                '[data-state-for="' + id + '"]'
+        btn.disabled = parseFloat(btn.dataset.qtyStep) < 0
+            ? value <= 1
+            : value >= num(input.max);
+    });
+}
+
+
+// =====================================================
+// RINGKASAN PRODUK DAN TOTAL
+// =====================================================
+
+function updateSummary() {
+    let total = 0;
+    let lines = [];
+
+    selected().forEach(p => {
+        const input = qtyInput(p.dataset.id);
+        const qty = num(input.value);
+
+        if (qty > 0) {
+            const sub = qty * input.dataset.price;
+
+            total += sub;
+
+            lines.push(
+                '<div class="d-flex justify-content-between">' +
+                '<span>' + input.dataset.name + ' × ' + kg(qty) + '</span>' +
+                '<span class="num">' + rupiah(sub) + '</span>' +
+                '</div>'
             );
+        }
+    });
 
-            if (state && !p.disabled) {
-                state.textContent = on
-                    ? 'Dipilih. Klik lagi untuk membatalkan'
-                    : 'Klik untuk memilih';
-            }
+    document.getElementById('summaryLines').innerHTML =
+        lines.join('') ||
+        '<span class="text-muted">Belum ada sayur dipilih.</span>';
 
-            qtyRow(id).hidden = !on;
-            input.disabled = !on;
+    goods = total;
 
-            if (!on) {
-                input.value = '';
-            } else if (input.value === '') {
-                input.value = 1;
-            }
+    updateButtons();
+    showCosts();
+    scheduleQuote();
+}
 
-        });
 
-        document.getElementById('emptyPick')
-            .classList.toggle('d-none', sel.length > 0);
+// =====================================================
+// TAMPILKAN JARAK, ONGKIR, DAN TOTAL
+// =====================================================
 
-        stepAlamat.disabled = sel.length === 0;
-        stepJumlah.disabled = sel.length === 0 || !areaId;
+function showCosts() {
+    const q = quote && quote.key === quoteKey()
+        ? quote
+        : null;
 
-        updateSummary();
+    const hasPoint = !!(point().lat && point().lng);
+    const error = q && q.pesan_error ? q.pesan_error : '';
+
+    document.getElementById('summarySubtotal').textContent =
+        rupiah(goods);
+
+    document.getElementById('summaryDistance').textContent =
+        !hasPoint
+            ? 'Tandai lokasi pada peta terlebih dahulu'
+            : !q
+                ? 'Menghitung jarak...'
+                : q.failed
+                    ? 'Perhitungan jarak gagal'
+                    : q.jarak_km.toLocaleString('id-ID') +
+                      ' km · ' + q.keterangan_jarak;
+
+    const known = q && !q.failed && !error;
+
+    document.getElementById('summaryFee').textContent =
+        known ? rupiah(q.ongkir) : '—';
+
+    document.getElementById('summaryTotal').textContent =
+        rupiah(known ? goods + q.ongkir : goods);
+
+    const box = document.getElementById('shippingError');
+
+    box.textContent = error;
+    box.classList.toggle('d-none', !error);
+
+    // Pesanan tidak bisa dikirim jika belum ada koordinat,
+    // ongkir belum berhasil dihitung, atau lokasi di luar jangkauan.
+    submitBtn.disabled =
+        submitting ||
+        selected().length === 0 ||
+        !hasPoint ||
+        !q ||
+        q.failed ||
+        !!error;
+
+    document.getElementById('submitHint')
+        .classList.toggle(
+            'd-none',
+            selected().length > 0 &&
+            hasPoint &&
+            !!q &&
+            !q.failed &&
+            !error
+        );
+}
+
+
+// =====================================================
+// JADWALKAN PERHITUNGAN ONGKIR
+// =====================================================
+
+function scheduleQuote(delay = 500) {
+    clearTimeout(quoteTimer);
+
+    if (!point().lat || !point().lng || !selected().length) {
+        quote = null;
+        showCosts();
+        return;
     }
 
-    // Tombol jumlah tidak boleh kurang dari 1 kg atau melebihi stok.
-    function updateButtons() {
+    quoteTimer = setTimeout(fetchQuote, delay);
+}
 
-        document.querySelectorAll('[data-qty-step]').forEach(btn => {
 
-            const input = document.getElementById(btn.dataset.target);
+// =====================================================
+// AMBIL PREVIEW ONGKIR DARI SERVER
+// =====================================================
+
+async function fetchQuote() {
+    const key = quoteKey();
+
+    if (!point().lat || !point().lng) {
+        quote = null;
+        showCosts();
+        return;
+    }
+
+    const body = new FormData();
+
+    body.append('_token', token);
+    body.append('lat', point().lat);
+    body.append('lng', point().lng);
+
+    selected().forEach(p => {
+        body.append(
+            'qty[' + p.dataset.id + ']',
+            qtyInput(p.dataset.id).value || 0
+        );
+    });
+
+    try {
+        const res = await fetch(shippingUrl, {
+            method: 'POST',
+            body,
+            headers: {
+                Accept: 'application/json'
+            }
+        });
+
+        if (res.status === 429) {
+            return scheduleQuote(
+                1000 * (
+                    parseInt(res.headers.get('Retry-After'), 10) || 20
+                )
+            );
+        }
+
+        if (!res.ok) {
+            throw new Error('Perhitungan ongkir gagal.');
+        }
+
+        const data = await res.json();
+
+        // Jangan gunakan hasil lama jika titik sudah berubah.
+        if (key === quoteKey()) {
+            quote = Object.assign(data, { key });
+        }
+
+    } catch (e) {
+        if (key === quoteKey()) {
+            quote = {
+                key,
+                failed: true
+            };
+        }
+    }
+
+    showCosts();
+}
+
+
+// =====================================================
+// RINGKASAN ALAMAT PELANGGAN
+// =====================================================
+
+function updateAddress() {
+    const landmark = document.getElementById('landmark')
+        .value.trim();
+
+    const hasPoint = !!(point().lat && point().lng);
+
+    document.getElementById('addressPreview').textContent =
+        hasPoint
+            ? 'Lokasi pengiriman sudah ditandai.' +
+              (landmark
+                  ? ' Patokan: ' + landmark
+                  : ' Isi patokan lokasi untuk membantu kurir.')
+            : 'Silakan tandai titik pengiriman pada peta dan isi patokan lokasi.';
+}
+
+
+// =====================================================
+// EVENT PERUBAHAN PATOKAN LOKASI
+// =====================================================
+
+document.getElementById('landmark')
+    .addEventListener('input', updateAddress);
+
+
+// =====================================================
+// EVENT PERUBAHAN TITIK PETA
+// =====================================================
+
+document.addEventListener('lokasiberubah', () => {
+    quote = null;
+
+    updateAddress();
+    showCosts();
+    scheduleQuote();
+});
+
+
+// =====================================================
+// EVENT PILIH PRODUK
+// =====================================================
+
+picks.forEach(p => {
+    p.addEventListener('change', render);
+});
+
+
+// =====================================================
+// EVENT TOMBOL TAMBAH DAN KURANG
+// =====================================================
+
+document.querySelectorAll('[data-qty-step]')
+    .forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(
+                btn.dataset.target
+            );
+
+            const step = parseFloat(btn.dataset.qtyStep);
             const value = num(input.value);
 
-            btn.disabled = parseFloat(btn.dataset.qtyStep) < 0
-                ? value <= 1
-                : value >= num(input.max);
+            input.value = step > 0
+                ? Math.min(
+                    round1(value + step),
+                    num(input.max)
+                )
+                : Math.max(1, round1(value + step));
 
+            updateSummary();
         });
-    }
+    });
 
-    function updateSummary() {
 
-        let total = 0;
-        let lines = [];
+// =====================================================
+// EVENT INPUT JUMLAH PRODUK
+// =====================================================
 
-        selected().forEach(p => {
+document.querySelectorAll('.qty-input')
+    .forEach(input => {
+        input.addEventListener('input', updateSummary);
+    });
 
-            const input = qtyInput(p.dataset.id);
-            const qty = num(input.value);
 
-            if (qty > 0) {
+// =====================================================
+// VALIDASI SEBELUM FORM DIKIRIM
+// =====================================================
 
-                const sub = qty * input.dataset.price;
+document.getElementById('orderForm')
+    .addEventListener('submit', e => {
+        const hasPoint = !!(point().lat && point().lng);
 
-                total += sub;
+        if (!hasPoint || !quote || quote.failed || quote.pesan_error) {
+            e.preventDefault();
 
-                lines.push(
-                    '<div class="d-flex justify-content-between">' +
-                    '<span>' + input.dataset.name + ' × ' + kg(qty) + '</span>' +
-                    '<span class="num">' + rupiah(sub) + '</span>' +
-                    '</div>'
-                );
-            }
-
-        });
-
-        document.getElementById('summaryLines').innerHTML =
-            lines.join('') ||
-            '<span class="text-muted">Belum ada sayur dipilih.</span>';
-
-        goods = total;
-
-        updateButtons();
-        showCosts();
-        scheduleQuote();
-    }
-
-    function showCosts() {
-
-        const q = quote && quote.key === quoteKey() ? quote : null;
-
-        const error = q && q.pesan_error ? q.pesan_error : '';
-
-        document.getElementById('summarySubtotal').textContent =
-            rupiah(goods);
-
-        document.getElementById('summaryDistance').textContent =
-            !areaId
-                ? 'Pilih kecamatan dulu'
-                : !q
-                    ? 'Menghitung…'
-                    : q.failed
-                        ? 'Dihitung saat memesan'
-                        : q.jarak_km.toLocaleString('id-ID') +
-                          ' km · ' +
-                          (q.sumber === 'osm'
-                              ? 'dihitung lewat OpenStreetMap'
-                              : 'perkiraan jarak kecamatan');
-
-        const known = q && !q.failed && !error;
-
-        document.getElementById('summaryFee').textContent =
-            known ? rupiah(q.ongkir) : '—';
-
-        document.getElementById('summaryTotal').textContent =
-            rupiah(known ? goods + q.ongkir : goods);
-
-        const box = document.getElementById('shippingError');
-
-        box.textContent = error;
-        box.classList.toggle('d-none', !error);
-
-        submitBtn.disabled =
-            submitting ||
-            selected().length === 0 ||
-            !areaId ||
-            !!error;
-
-        document.getElementById('submitHint')
-            .classList.toggle(
-                'd-none',
-                selected().length > 0 && !!areaId
+            alert(
+                !hasPoint
+                    ? 'Tentukan titik lokasi pengiriman pada peta terlebih dahulu.'
+                    : 'Ongkir belum berhasil dihitung. Silakan tunggu atau coba kembali.'
             );
-    }
 
-    // Pratinjau ongkir dikirim setelah perubahan terakhir.
-    function scheduleQuote(delay = 500) {
-
-        clearTimeout(quoteTimer);
-
-        if (!areaId || !selected().length) {
             return;
         }
 
-        quoteTimer = setTimeout(fetchQuote, delay);
-    }
+        submitting = true;
 
-    async function fetchQuote() {
-
-        const key = quoteKey();
-
-        const body = new FormData();
-
-        body.append('_token', token);
-        body.append('area_id', areaId);
-
-        if (point().lat) {
-            body.append('lat', point().lat);
-            body.append('lng', point().lng);
-        }
-
-        selected().forEach(p => {
-
-            body.append(
-                'qty[' + p.dataset.id + ']',
-                qtyInput(p.dataset.id).value || 0
-            );
-
-        });
-
-        try {
-
-            const res = await fetch(shippingUrl, {
-                method: 'POST',
-                body,
-                headers: {
-                    Accept: 'application/json'
-                }
-            });
-
-            if (res.status === 429) {
-
-                return scheduleQuote(
-                    1000 * (parseInt(res.headers.get('Retry-After'), 10) || 20)
-                );
-            }
-
-            if (!res.ok) {
-                throw new Error(res.status);
-            }
-
-            const data = await res.json();
-
-            if (key === quoteKey()) {
-                quote = Object.assign(data, { key });
-            }
-
-        } catch (e) {
-
-            if (key === quoteKey()) {
-                quote = {
-                    key,
-                    failed: true
-                };
-            }
-
-        }
-
-        showCosts();
-    }
-
-    function updateAddress() {
-
-        const detail = window.__area || {};
-
-        const parts = [
-            document.getElementById('landmark').value.trim(),
-            detail.district,
-            detail.city
-        ].filter(Boolean);
-
-        document.getElementById('addressPreview').textContent =
-            parts.length > 2 || (parts.length && detail.district)
-                ? 'Alamat: ' + parts.join(', ')
-                : 'Alamat akan terbentuk dari kecamatan, kota, dan patokan.';
-    }
-
-    document.addEventListener('areachange', e => {
-
-        areaId = e.detail.id;
-        window.__area = e.detail;
-
-        updateAddress();
-        render();
-
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan pesanan…';
     });
 
-    document.getElementById('landmark')
-        .addEventListener('input', updateAddress);
 
-    document.addEventListener('lokasiberubah', () => {
-        showCosts();
-        scheduleQuote();
-    });
+// =====================================================
+// INISIALISASI AWAL
+// =====================================================
 
-    picks.forEach(p => {
-        p.addEventListener('change', render);
-    });
-
-    document.querySelectorAll('[data-qty-step]')
-        .forEach(btn => {
-
-            btn.addEventListener('click', () => {
-
-                const input = document.getElementById(btn.dataset.target);
-
-                const step = parseFloat(btn.dataset.qtyStep);
-                const value = num(input.value);
-
-                input.value = step > 0
-                    ? Math.min(round1(value + step), num(input.max))
-                    : Math.max(1, round1(value + step));
-
-                updateSummary();
-
-            });
-
-        });
-
-    document.querySelectorAll('.qty-input')
-        .forEach(input => {
-            input.addEventListener('input', updateSummary);
-        });
-
-    document.getElementById('orderForm')
-        .addEventListener('submit', () => {
-
-            submitting = true;
-
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Menyimpan pesanan…';
-
-        });
-
-    // Inisialisasi kondisi awal.
-    (function init() {
-
-        const sel = document.getElementById('area_id');
-        const data = document.getElementById('areaData');
-
-        if (sel && data && sel.value) {
-
-            const a = JSON.parse(data.textContent)
-                .find(x => String(x.id) === sel.value);
-
-            if (a) {
-                areaId = String(a.id);
-                window.__area = a;
-            }
-
-        }
-
-        updateAddress();
-        render();
-
-    })();
-
+(function init() {
+    updateAddress();
+    render();
+})();
 </script>
 
-<script src="{{ asset('js/peta-antar.js') }}"></script>
-
 @endpush
-
 @endauth
