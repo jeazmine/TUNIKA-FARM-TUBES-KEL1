@@ -33,6 +33,8 @@ class CustomerAuthController extends Controller
                 'unique:customers,whatsapp',
             ],
             'address' => ['required', 'string', 'min:5', 'max:255'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
@@ -40,6 +42,8 @@ class CustomerAuthController extends Controller
             'whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
             'whatsapp.unique' => 'Nomor WhatsApp sudah terdaftar.',
             'address.required' => 'Alamat wajib diisi.',
+            'latitude.required' => 'Tentukan titik lokasi pengiriman pada peta.',
+            'longitude.required' => 'Tentukan titik lokasi pengiriman pada peta.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
@@ -49,6 +53,8 @@ class CustomerAuthController extends Controller
             'name' => $validated['name'],
             'whatsapp' => $validated['whatsapp'],
             'address' => $validated['address'],
+            'latitude' => $validated['latitude'],
+            'longitude' => $validated['longitude'],
             'password' => $validated['password'],
         ]);
 
@@ -94,8 +100,8 @@ class CustomerAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-    ->route('customer.account')
-    ->with('success', 'Berhasil login. Selamat datang kembali!');
+            ->route('customer.account')
+            ->with('success', 'Berhasil login. Selamat datang kembali!');
     }
 
     // Menampilkan akun dan riwayat pesanan

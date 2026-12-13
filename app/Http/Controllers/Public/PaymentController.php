@@ -120,11 +120,10 @@ class PaymentController extends Controller
                 ]);
 
                 $customer->fill([
-                    'name' => $pending['name'],
-                    'address' => $pending['landmark']
-                        . ' (Koordinat: '
-                        . $pending['lat'] . ', '
-                        . $pending['lng'] . ')',
+                'name' => $pending['name'],
+                'address' => $pending['landmark'],
+                'latitude' => $pending['lat'],
+                'longitude' => $pending['lng'],
                 ])->save();
 
                 // Koordinat, jarak, dan ongkir diteruskan ke OrderService.

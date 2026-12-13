@@ -13,7 +13,6 @@
     $ownerMenu = [
         ['reports.index', 'Laporan Keuangan', 'reports.*'],
         ['products.index', 'Produk & Harga', 'products.*'],
-        ['areas.index', 'Area Pengiriman', 'areas.*'],
         ['users.index', 'Kelola Pengguna', 'users.*'],
     ];
 @endphp

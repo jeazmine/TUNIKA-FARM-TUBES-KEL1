@@ -13,11 +13,13 @@ class Customer extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name',
-        'whatsapp',
-        'address',
-        'area_id',
-        'password',
+    'name',
+    'whatsapp',
+    'address',
+    'area_id',
+    'latitude',
+    'longitude',
+    'password',
     ];
 
     protected $hidden = [

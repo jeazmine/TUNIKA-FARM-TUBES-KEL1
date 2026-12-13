@@ -27,7 +27,7 @@ class CatalogController extends Controller
         ]);
     }
 
-    // Memvalidasi pesanan dan menyimpannya sementara ke session.
+    // Menyimpan pesanan sementara ke session.
     public function store(
         Request $request,
         OrderService $orders,
@@ -35,7 +35,7 @@ class CatalogController extends Controller
     ) {
         $customer = Auth::guard('customer')->user();
 
-        if (!$customer) {
+        if (! $customer) {
             return redirect()->route('customer.login');
         }
 
@@ -52,9 +52,9 @@ class CatalogController extends Controller
         ], [
             'landmark.required' => 'Isi patokan lokasi pengiriman.',
             'landmark.min' => 'Patokan lokasi terlalu singkat.',
+            'lat.required' => 'Tandai lokasi pengiriman pada peta.',
+            'lng.required' => 'Tandai lokasi pengiriman pada peta.',
             'delivery_date.in' => 'Pilih salah satu hari kirim (Senin, Rabu, atau Jumat).',
-            'lat.required' => 'Tandai titik lokasi pengiriman pada peta terlebih dahulu.',
-            'lng.required' => 'Tandai titik lokasi pengiriman pada peta terlebih dahulu.',
         ]);
 
         // Periksa jumlah produk.
@@ -77,11 +77,11 @@ class CatalogController extends Controller
 
         $data = $validator->validate();
 
-        // Hitung ulang ongkir di server berdasarkan koordinat.
-        $quote = $shipping->quoteForPoint(
-            (float) $data['lat'],
-            (float) $data['lng']
-        );
+        // Hitung ongkir berdasarkan koordinat peta.
+        $lat = (float) $data['lat'];
+        $lng = (float) $data['lng'];
+
+        $quote = $shipping->quoteForPoint($lat, $lng);
 
         if ($quote['error']) {
             throw ValidationException::withMessages([
@@ -89,13 +89,16 @@ class CatalogController extends Controller
             ]);
         }
 
-        // Simpan pesanan sementara sampai pelanggan mengunggah bukti bayar.
+        // Simpan data pesanan sementara.
         session()->put('pending_order', [
             'customer_id' => $customer->id,
             'name' => $customer->name,
             'whatsapp' => $customer->whatsapp,
 
             'landmark' => $data['landmark'],
+            'lat' => $lat,
+            'lng' => $lng,
+
             'delivery_date' => $data['delivery_date'],
             'notes' => $data['notes'] ?? null,
 

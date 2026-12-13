@@ -22,26 +22,22 @@ class LocationController extends Controller
             report($e);
 
             return response()->json([
-                'pesan_error' => 'Pencarian alamat sedang tidak tersedia. Kamu masih bisa menentukan titik dengan mengklik peta.',
+                'pesan_error' => 'Pencarian alamat sedang tidak bisa dipakai. Geser titik di peta.',
             ], 503);
         }
     }
 
-    /**
-     * Preview ongkir website berdasarkan koordinat yang dipilih pelanggan.
-     */
+    // Pratinjau ongkir berdasarkan koordinat peta.
     public function shipping(Request $request, ShippingService $shipping)
     {
         $data = $request->validate([
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'qty' => ['nullable', 'array'],
-        ], [
-            'lat.required' => 'Tandai lokasi pengiriman pada peta terlebih dahulu.',
-            'lng.required' => 'Tandai lokasi pengiriman pada peta terlebih dahulu.',
         ]);
 
         $subtotal = 0;
+
         $prices = Product::where('is_active', true)
             ->pluck('price_per_kg', 'id');
 
@@ -64,7 +60,6 @@ class LocationController extends Controller
             'subtotal' => $subtotal,
             'jarak_km' => $quote['km'],
             'sumber' => $quote['source'],
-            'keterangan_jarak' => ShippingService::sourceText($quote['source']),
             'ongkir' => $quote['fee'],
             'total' => $subtotal + $quote['fee'],
             'pesan_error' => $quote['error'],

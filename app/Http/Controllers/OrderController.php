@@ -39,13 +39,23 @@ class OrderController extends Controller
         return view('orders.index', compact('orders', 'status', 'sort', 'q'));
     }
 
-    /** Form untuk staf mencatat pesanan yang masuk lewat WhatsApp. */
+    /** Form untuk staf mencatat pesanan WhatsApp. */
     public function create(ShippingService $shipping)
     {
+        $customers = Customer::orderBy('name')->get();
+
+        $quotes = $customers
+            ->filter(fn ($c) => $c->latitude !== null && $c->longitude !== null)
+            ->mapWithKeys(fn ($c) => [
+                $c->id => $shipping->quoteForPoint(
+                    (float) $c->latitude,
+                    (float) $c->longitude
+                ),
+            ]);
+
         return view('orders.create', [
-            'customers' => $customers = Customer::with('area')->orderBy('name')->get(),
-            // Pratinjau di form; angka yang disimpan dihitung ulang saat form dikirim.
-            'quotes' => $customers->filter->area->mapWithKeys(fn ($c) => [$c->id => $shipping->quote($c->area)]),
+            'customers' => $customers,
+            'quotes' => $quotes,
             'products' => Product::where('is_active', true)->orderBy('name')->get(),
             'deliveryDates' => Order::deliveryDates(),
         ]);
@@ -66,35 +76,59 @@ class OrderController extends Controller
             'proof.max' => 'Ukuran bukti maksimal 2 MB.',
         ]);
 
-        // Ongkir dihitung dari area pelanggan, jadi area wajib terisi.
-        $customer = Customer::with('area')->find($request->input('customer_id'));
-        if ($customer && ! $customer->area) {
+        $customer = Customer::find($request->input('customer_id'));
+
+        if ($customer && (
+            $customer->latitude === null ||
+            $customer->longitude === null
+        )) {
             throw ValidationException::withMessages([
-                'customer_id' => "Kota/kecamatan {$customer->name} belum diisi. Lengkapi dulu di menu Pelanggan.",
+                'customer_id' => "Lokasi {$customer->name} belum ditandai. Lengkapi lokasi melalui menu Pelanggan terlebih dahulu.",
             ]);
         }
 
         $items = [];
         $itemErrors = [];
+
         try {
             $items = $orders->buildItems($request->input('qty', []));
         } catch (ValidationException $e) {
             $itemErrors = $e->errors();
         }
+
         $validator->after(function ($v) use ($itemErrors) {
             foreach ($itemErrors as $key => $messages) {
                 $v->errors()->add($key, $messages[0]);
             }
         });
-        $data = $validator->validate();
-        // Ongkir pesanan WhatsApp dihitung dari kecamatan pelanggan.
-        $quote = $shipping->quote($customer->area);
-        if ($quote['error']) {
-            throw ValidationException::withMessages(['customer_id' => $quote['error']]);
-        }
-        $order = $orders->place($customer, $items, $data['delivery_date'], 'whatsapp', $data['notes'] ?? null, $request->file('proof'), $quote, verified: true);
 
-        return redirect()->route('orders.show', $order)->with('success', "Pesanan {$order->code} tersimpan dan langsung diproses (lunas).");
+        $data = $validator->validate();
+
+        // Hitung ongkir berdasarkan koordinat pelanggan.
+        $quote = $shipping->quoteForPoint(
+            (float) $customer->latitude,
+            (float) $customer->longitude
+        );
+
+        if ($quote['error']) {
+            throw ValidationException::withMessages([
+                'customer_id' => $quote['error'],
+            ]);
+        }
+
+        $order = $orders->place(
+            $customer,
+            $items,
+            $data['delivery_date'],
+            'whatsapp',
+            $data['notes'] ?? null,
+            $request->file('proof'),
+            $quote,
+            verified: true
+        );
+
+        return redirect()->route('orders.show', $order)
+            ->with('success', "Pesanan {$order->code} tersimpan dan langsung diproses (lunas).");
     }
 
     public function show(Order $order)
@@ -104,48 +138,68 @@ class OrderController extends Controller
         return view('orders.show', compact('order'));
     }
 
-    /** Kirim dan selesai. Verifikasi, tolak, dan batal punya aksi sendiri. */
     public function updateStatus(Request $request, Order $order, OrderService $orders)
     {
-        $request->validate(['status' => ['required', Rule::in(['dikirim', 'selesai'])]]);
+        $request->validate([
+            'status' => ['required', Rule::in(['dikirim', 'selesai'])],
+        ]);
+
         $orders->changeStatus($order, $request->status);
 
-        return back()->with('success', "{$order->code} sekarang berstatus {$order->fresh()->statusLabel()}.");
+        return back()->with(
+            'success',
+            "{$order->code} sekarang berstatus {$order->fresh()->statusLabel()}."
+        );
     }
 
     public function verifyPayment(Order $order, OrderService $orders)
     {
         $orders->verifyPayment($order);
 
-        return redirect()->route('orders.show', $order)->with('success', 'Pembayaran dikonfirmasi. Kabari pelanggan?')->with('kabari', true);
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'Pembayaran dikonfirmasi. Kabari pelanggan?')
+            ->with('kabari', true);
     }
 
     public function rejectPayment(Request $request, Order $order, OrderService $orders)
     {
         $data = $request->validate(
             ['reason' => ['required', 'string', 'min:5', 'max:200']],
-            ['reason.required' => 'Tulis alasan penolakan supaya pembeli tahu apa yang salah.', 'reason.min' => 'Alasan terlalu singkat.']
+            [
+                'reason.required' => 'Tulis alasan penolakan supaya pembeli tahu apa yang salah.',
+                'reason.min' => 'Alasan terlalu singkat.',
+            ]
         );
+
         $orders->rejectPayment($order, $data['reason']);
 
-        return redirect()->route('orders.index')->with('success', "Bukti bayar {$order->code} ditolak dan stok dikembalikan.");
+        return redirect()->route('orders.index')
+            ->with('success', "Bukti bayar {$order->code} ditolak dan stok dikembalikan.");
     }
 
     public function cancel(Request $request, Order $order, OrderService $orders)
     {
         $data = $request->validate(
             ['reason' => ['required', 'string', 'min:5', 'max:200']],
-            ['reason.required' => 'Tulis alasan pembatalan.', 'reason.min' => 'Alasan terlalu singkat.']
+            [
+                'reason.required' => 'Tulis alasan pembatalan.',
+                'reason.min' => 'Alasan terlalu singkat.',
+            ]
         );
+
         $orders->cancel($order, $data['reason']);
 
-        return redirect()->route('orders.index')->with('success', "{$order->code} dibatalkan dan stok dikembalikan.");
+        return redirect()->route('orders.index')
+            ->with('success', "{$order->code} dibatalkan dan stok dikembalikan.");
     }
 
-    /** Bukti disimpan di storage privat, hanya bisa dibuka setelah login. */
+    /** Bukti disimpan di storage privat. */
     public function proof(Order $order)
     {
-        abort_unless($order->payment_proof && Storage::exists($order->payment_proof), 404);
+        abort_unless(
+            $order->payment_proof && Storage::exists($order->payment_proof),
+            404
+        );
 
         return Storage::response($order->payment_proof);
     }
