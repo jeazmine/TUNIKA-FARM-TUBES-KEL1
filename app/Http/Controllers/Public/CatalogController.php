@@ -27,6 +27,14 @@ class CatalogController extends Controller
         ]);
     }
 
+    // Menampilkan detail satu produk untuk pengunjung katalog.
+    public function show(Product $product)
+    {
+        abort_unless($product->is_active, 404);
+
+        return view('public.products.show', compact('product'));
+    }
+
     // Menyimpan pesanan sementara ke session.
     public function store(
         Request $request,

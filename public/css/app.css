@@ -365,8 +365,6 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
 }
 
 /* ---------- simulasi waktu (hanya APP_ENV=local) ---------- */
-.meja-sim { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; margin-bottom: 1rem; background: #FFF6DC; border: 1px dashed #D9B84F; border-radius: .75rem; }
-.meja-sim .form-range { flex: 1 1 220px; min-width: 180px; }
 
 /* ---------- pemilih sayur (segmented control) ---------- */
 .seg { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: #fff; border: 1px solid var(--tf-line); border-radius: .75rem; }
@@ -383,3 +381,122 @@ html.js-anim [data-reveal].reveal-now { transition: none; }
 .order-costs > div { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem 0; }
 .order-costs dt { font-weight: 500; }
 .order-costs dd { margin: 0; text-align: right; }
+
+
+/* =========================================================
+   Tunika Farm Admin Refresh — dashboard Owner & Staf
+   Lapisan visual; tidak mengubah route, data, atau proses bisnis.
+   ========================================================= */
+:root {
+    --tf-nav: #103d30;
+    --tf-deep: #164b38;
+    --tf-green: #2f8753;
+    --tf-green-dark: #236b42;
+    --tf-green-soft: #e8f5eb;
+    --tf-bg: #f5f8f5;
+    --tf-line: #e5ece6;
+    --tf-muted: #68786e;
+}
+body { background: #f5f8f5; color: #17251d; }
+.app-shell { background: #f5f8f5; }
+.sidebar {
+    width: 270px; padding: 1.35rem 1rem 1rem; gap: .8rem;
+    background: linear-gradient(180deg, #103d30 0%, #0c3329 100%);
+    border-right: 1px solid rgba(255,255,255,.06);
+}
+.sidebar-brand { display:flex; align-items:center; gap:.75rem; padding:.25rem .55rem 1.15rem !important; border-bottom:1px solid rgba(255,255,255,.13); margin-bottom:.45rem; }
+.brand-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; background:rgba(189,230,155,.16); font-size:1.55rem; }
+.brand-copy { display:flex; flex-direction:column; line-height:1.25; }
+.brand-copy strong { color:#fff; font-size:1.08rem; letter-spacing:-.03em; }
+.brand-copy small { color:#b8d4c5; font-size:.58rem; letter-spacing:.12em; margin-top:.18rem; }
+.sidebar-caption { color:#8fb5a1; font-size:.65rem; font-weight:700; letter-spacing:.13em; padding:.55rem .8rem .15rem; }
+.sidebar .nav-section { margin:.85rem .8rem .25rem; color:#a6c9a0; font-size:.65rem; letter-spacing:.13em; }
+.sidebar .nav-link { color:#d0e0d6; padding:.72rem .8rem; border-radius:.75rem; min-height:45px; font-size:.86rem; transition:background .18s ease,color .18s ease,transform .18s ease; }
+.sidebar .nav-link:hover { background:rgba(255,255,255,.08); color:#fff; transform:translateX(2px); }
+.sidebar .nav-link.active { background:linear-gradient(100deg,#39865c,#4b9967); color:#fff; box-shadow:0 7px 18px rgba(0,0,0,.12); }
+.nav-item-label { display:flex; align-items:center; gap:.8rem; }
+.nav-icon { width:1.35rem; text-align:center; font-size:1.08rem; color:#b8dba8; line-height:1; }
+.sidebar .nav-link.active .nav-icon { color:#fff; }
+.sidebar-user { margin-top:auto; border-top:1px solid rgba(255,255,255,.13); padding:.95rem .35rem .25rem; display:flex; align-items:center; gap:.65rem; }
+.sidebar-avatar,.topbar-avatar { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; flex:none; background:#e0f1df; color:#205c3b; font-weight:800; }
+.sidebar-user-meta { min-width:0; display:flex; flex:1; flex-direction:column; line-height:1.3; }
+.sidebar-user-meta strong { color:#fff; font-size:.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sidebar-user-meta small { color:#a9c8b6; font-size:.7rem; }
+.sidebar-logout { border:0; background:rgba(255,255,255,.08); color:#e3f1e8; width:34px; height:34px; border-radius:9px; font-size:1.2rem; }
+.sidebar-logout:hover { background:rgba(255,255,255,.16); }
+.sidebar-public-link { color:#a9c8b6; font-size:.72rem; text-decoration:none; padding:.35rem .45rem; }
+.sidebar-public-link:hover { color:#fff; }
+.main-content { max-width:none; padding:0 clamp(1.25rem,2.5vw,2.7rem) 3rem; }
+.admin-topbar { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid #e8eee9; margin:0 0 1.8rem; }
+.admin-topbar-title { display:flex; align-items:center; gap:.6rem; color:#627268; font-size:.82rem; font-weight:600; }
+.admin-topbar-dot { width:8px; height:8px; border-radius:50%; background:#45a66a; box-shadow:0 0 0 4px #e5f4e8; }
+.admin-topbar-right { display:flex; align-items:center; gap:.7rem; }
+.admin-topbar-date { color:#758278; font-size:.75rem; padding-right:.65rem; border-right:1px solid #e2e9e3; }
+.topbar-avatar { width:35px; height:35px; }
+.topbar-user { display:flex; flex-direction:column; line-height:1.25; }
+.topbar-user strong { font-size:.78rem; color:#24372b; }
+.topbar-user small { font-size:.68rem; color:#78877d; }
+.page-sub { color:#748278; font-size:.78rem; font-weight:500; }
+.main-content h1 { color:#183c2b; font-size:1.55rem; letter-spacing:-.04em; }
+.card,.kpi { border:1px solid #e6ede7; border-radius:1.05rem; box-shadow:0 2px 5px rgba(20,55,34,.025),0 12px 28px -22px rgba(20,55,34,.2); }
+.card-body { padding:1.25rem; }
+.kpi { padding:1.15rem 1.2rem; position:relative; overflow:hidden; }
+.kpi-label { color:#728177; font-size:.77rem; font-weight:600; }
+.kpi-value { color:#1b3426; font-size:1.55rem; letter-spacing:-.04em; margin:.22rem 0; }
+.kpi.feature { background:linear-gradient(135deg,#e9f6eb,#f7fbf7); border-color:#d9ebdc; color:#183d2b; }
+.kpi.feature .kpi-label,.kpi.feature .text-muted { color:#66816d !important; }
+.kpi.feature .kpi-value { color:#183d2b !important; }
+.kpi.attention { background:#fff8e9; border-color:#f2e6c7; }
+.card-title { color:#20392a; font-size:1rem; letter-spacing:-.02em; }
+.table > thead th { background:#f6faf6; color:#78877c; border-bottom-color:#e6eee7; }
+.table > :not(caption) > * > * { padding:.8rem .7rem; }
+.table tbody tr:hover { background:#f8fbf8; }
+.form-control,.form-select { border-color:#dfe8e1; border-radius:.65rem; }
+.btn { border-radius:.65rem; }
+.btn-primary { box-shadow:0 4px 10px rgba(47,135,83,.14); }
+.alert { border:1px solid #e5ece6; box-shadow:0 4px 16px rgba(20,55,34,.04); }
+.bar-chart .bar div { background:linear-gradient(180deg,#8bc99a,#cce8d0); border-radius:7px 7px 2px 2px; }
+.bar-chart .bar.current div { background:linear-gradient(180deg,#328b56,#70bd83); }
+.progress { background:#eaf1eb; border-radius:99px; overflow:hidden; }
+.progress-bar { border-radius:99px; }
+.list-group-item { border-color:#edf1ed; }
+@media (max-width:991.98px) {
+    .main-content { padding:0 1rem 2rem; }
+    .admin-topbar { min-height:60px; margin-bottom:1.2rem; }
+    .admin-topbar-date { display:none; }
+    .sidebar { width:270px; }
+}
+@media (max-width:575.98px) {
+    .topbar-user { display:none; }
+    .main-content h1 { font-size:1.3rem; }
+    .kpi { padding:1rem; }
+    .kpi-value { font-size:1.35rem; }
+}
+
+.admin-welcome { min-height:132px; padding:1.55rem 1.8rem; border-radius:1.1rem; display:flex; align-items:center; justify-content:space-between; overflow:hidden; position:relative; background:linear-gradient(105deg,#e5f4e8 0%,#f2f9f1 58%,#e3f2e5 100%); border:1px solid #dcecdf; }
+.admin-welcome h1 { margin:.25rem 0 .35rem; font-size:1.45rem; color:#173d2a; }
+.admin-welcome p { margin:0; color:#63776a; font-size:.83rem; }
+.admin-welcome-eyebrow { color:#43825a; font-size:.63rem; font-weight:800; letter-spacing:.14em; }
+.admin-welcome-leaf { font-size:4.4rem; opacity:.75; transform:rotate(-12deg); margin-right:1.2rem; filter:saturate(.8); }
+@media(max-width:575.98px){.admin-welcome{padding:1.15rem;min-height:112px}.admin-welcome h1{font-size:1.18rem}.admin-welcome p{font-size:.75rem}.admin-welcome-leaf{font-size:2.8rem;margin-right:0}}
+
+/* Ukuran logo Tunika Farm di sidebar */
+.sidebar-brand .brand-mark {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px;
+    flex: 0 0 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.sidebar-brand .brand-mark img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 42px !important;
+    max-height: 42px !important;
+    object-fit: contain;
+    display: block;
+}

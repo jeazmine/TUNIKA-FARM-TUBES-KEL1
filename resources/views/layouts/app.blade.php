@@ -52,6 +52,17 @@
         @include('partials.sidebar')
 
         <main class="main-content">
+            <header class="admin-topbar">
+                <div class="admin-topbar-title">
+                    <span class="admin-topbar-dot"></span>
+                    <span>Panel {{ auth()->user()->roleLabel() }}</span>
+                </div>
+                <div class="admin-topbar-right">
+                    <span class="admin-topbar-date">{{ tgl(today(), 'l, j F Y') }}</span>
+                    <span class="topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                    <span class="topbar-user"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->roleLabel() }}</small></span>
+                </div>
+            </header>
             @include('partials.flash')
             @yield('content')
         </main>

@@ -3,27 +3,15 @@
 @section('title', 'Daftar Pelanggan')
 
 @push('styles')
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
     #registerMap {
-        height: 320px;
+        height: 340px;
         width: 100%;
         border-radius: 12px;
         overflow: hidden;
-        position: relative;
-        z-index: 1;
+        background: #f2f4ef;
     }
-
-    #registerMap img,
-    #registerMap .leaflet-tile {
-        max-width: none !important;
-        max-height: none !important;
-    }
-
-    #locationResults {
-        max-height: 220px;
-        overflow-y: auto;
-    }
+    .map-help { font-size: .875rem; color: #6c757d; }
 </style>
 @endpush
 
@@ -73,23 +61,18 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Tentukan Lokasi Pengiriman</label>
-                        <p class="small text-muted mb-2">
-                            Cari alamat atau klik peta untuk menentukan titik lokasi rumah.
+                        <label class="form-label fw-semibold" for="locationSearch">Cari Lokasi Pengiriman</label>
+                        <p class="map-help mb-2">
+                            Ketik alamat atau nama tempat. Pilih rekomendasi Google Maps yang muncul.
                         </p>
 
-                        <div class="input-group mb-2">
-                            <input type="text" id="locationSearch" class="form-control"
-                                   placeholder="Cari alamat atau nama tempat">
-                            <button type="button" id="searchLocation" class="btn btn-outline-success">Cari</button>
-                        </div>
-
-                        <div id="locationResults" class="list-group mb-3"></div>
+                        <input type="text" id="locationSearch" class="form-control mb-2"
+                               placeholder="Contoh: Cibadak, Sukabumi"
+                               autocomplete="off">
 
                         <div id="registerMap"
-                             data-search-url="{{ route('location.search') }}"
-                             data-farm-lat="{{ env('FARM_LAT', '-6.8800418018873') }}"
-                             data-farm-lng="{{ env('FARM_LNG', '106.77580288543375') }}">
+                             data-farm-lat="{{ config('tunika.farm.lat', '-6.8800418018873') }}"
+                             data-farm-lng="{{ config('tunika.farm.lng', '106.77580288543375') }}">
                         </div>
 
                         <input type="hidden" name="latitude" id="latitude" value="{{ old('latitude') }}">
@@ -102,9 +85,10 @@
                             <div class="text-danger small mt-1">{{ $message }}</div>
                         @enderror
 
-                        <small class="text-muted d-block mt-2">
-                            Pastikan pin berada tepat di lokasi pengiriman.
+                        <small class="map-help d-block mt-2">
+                            Pilih alamat dari rekomendasi, lalu sesuaikan pin pada peta jika diperlukan.
                         </small>
+                        <div id="mapError" class="alert alert-warning small mt-2 mb-0" hidden></div>
                     </div>
 
                     <div class="mb-3">
@@ -134,135 +118,105 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+function initRegisterMap() {
     const mapElement = document.getElementById('registerMap');
-    if (!mapElement || typeof L === 'undefined') {
-        console.error('Elemen peta atau library Leaflet tidak ditemukan.');
-        return;
-    }
-
-    const farmLat = Number(mapElement.dataset.farmLat);
-    const farmLng = Number(mapElement.dataset.farmLng);
+    const searchInput = document.getElementById('locationSearch');
     const latInput = document.getElementById('latitude');
     const lngInput = document.getElementById('longitude');
-    const resultsBox = document.getElementById('locationResults');
-    const searchInput = document.getElementById('locationSearch');
-    const searchButton = document.getElementById('searchLocation');
+    const errorBox = document.getElementById('mapError');
 
+    const farmLat = Number(mapElement.dataset.farmLat || -6.8800418);
+    const farmLng = Number(mapElement.dataset.farmLng || 106.7758029);
     const oldLat = Number(latInput.value);
     const oldLng = Number(lngInput.value);
-    const hasOldLocation = latInput.value !== '' && lngInput.value !== '' &&
-        Number.isFinite(oldLat) && Number.isFinite(oldLng);
+    const hasOldPoint = latInput.value !== '' && lngInput.value !== ''
+        && Number.isFinite(oldLat) && Number.isFinite(oldLng);
 
-    const initialPosition = hasOldLocation ? [oldLat, oldLng] : [farmLat, farmLng];
-    const map = L.map('registerMap').setView(initialPosition, hasOldLocation ? 17 : 15);
+    const initialPoint = hasOldPoint
+        ? { lat: oldLat, lng: oldLng }
+        : { lat: farmLat, lng: farmLng };
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19
-    }).addTo(map);
-
-    const marker = L.marker(initialPosition, { draggable: true }).addTo(map);
-
-    function updateCoordinates(position) {
-        latInput.value = Number(position.lat).toFixed(7);
-        lngInput.value = Number(position.lng).toFixed(7);
-    }
-
-    function selectLocation(location) {
-        const position = { lat: Number(location.lat), lng: Number(location.lng) };
-        if (!Number.isFinite(position.lat) || !Number.isFinite(position.lng)) {
-            alert('Koordinat lokasi tidak valid.');
-            return;
-        }
-        marker.setLatLng(position);
-        map.setView(position, 17);
-        updateCoordinates(position);
-        resultsBox.innerHTML = '';
-    }
-
-    updateCoordinates(marker.getLatLng());
-
-    marker.on('dragend', function () {
-        updateCoordinates(marker.getLatLng());
+    const map = new google.maps.Map(mapElement, {
+        center: initialPoint,
+        zoom: hasOldPoint ? 17 : 14,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true
     });
 
-    map.on('click', function (event) {
-        marker.setLatLng(event.latlng);
-        updateCoordinates(event.latlng);
+    const marker = new google.maps.Marker({
+        map,
+        position: initialPoint,
+        draggable: true,
+        title: 'Lokasi pengiriman'
     });
 
-    async function searchLocation() {
-        const query = searchInput.value.trim();
-        if (query.length < 3) {
-            resultsBox.innerHTML = '';
-            alert('Masukkan minimal 3 karakter untuk pencarian.');
+    function savePoint(point) {
+        latInput.value = Number(point.lat()).toFixed(7);
+        lngInput.value = Number(point.lng()).toFixed(7);
+    }
+
+    function moveToPlace(place) {
+        if (!place.geometry || !place.geometry.location) {
+            errorBox.hidden = false;
+            errorBox.textContent = 'Lokasi tidak memiliki koordinat. Coba pilih hasil pencarian lain.';
             return;
         }
 
-        searchButton.disabled = true;
-        searchButton.textContent = 'Mencari...';
-        resultsBox.innerHTML = '<div class="list-group-item">Sedang mencari lokasi...</div>';
-
-        try {
-            const url = new URL(mapElement.dataset.searchUrl, window.location.origin);
-            url.searchParams.set('q', query);
-
-            const response = await fetch(url, {
-                headers: { 'Accept': 'application/json' }
-            });
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.pesan_error || 'Pencarian lokasi gagal. Silakan coba lagi.');
-            }
-
-            if (!Array.isArray(result) || result.length === 0) {
-                resultsBox.innerHTML = '<div class="list-group-item text-muted">Lokasi tidak ditemukan.</div>';
-                return;
-            }
-
-            resultsBox.innerHTML = '';
-            result.forEach(function (location) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'list-group-item list-group-item-action text-start';
-                button.textContent = location.label || 'Lokasi tanpa nama';
-                button.addEventListener('click', function () {
-                    selectLocation(location);
-                });
-                resultsBox.appendChild(button);
-            });
-        } catch (error) {
-            console.error('Pencarian lokasi:', error);
-            resultsBox.innerHTML = '';
-            const message = document.createElement('div');
-            message.className = 'list-group-item text-danger';
-            message.textContent = error.message || 'Gagal mencari lokasi. Silakan coba lagi.';
-            resultsBox.appendChild(message);
-        } finally {
-            searchButton.disabled = false;
-            searchButton.textContent = 'Cari';
-        }
+        const position = place.geometry.location;
+        map.setCenter(position);
+        map.setZoom(17);
+        marker.setPosition(position);
+        savePoint(position);
+        errorBox.hidden = true;
     }
 
-    searchButton.addEventListener('click', searchLocation);
-    searchInput.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            searchLocation();
-        }
+    savePoint(marker.getPosition());
+
+    const autocomplete = new google.maps.places.Autocomplete(searchInput, {
+        componentRestrictions: { country: 'id' },
+        fields: ['geometry', 'formatted_address', 'name'],
+        types: ['geocode', 'establishment']
     });
 
-    setTimeout(function () {
-        map.invalidateSize(true);
-    }, 300);
+    autocomplete.bindTo('bounds', map);
+    autocomplete.addListener('place_changed', function () {
+        const place = autocomplete.getPlace();
+        moveToPlace(place);
+    });
+
+    marker.addListener('dragend', function () {
+        savePoint(marker.getPosition());
+    });
+
+    map.addListener('click', function (event) {
+        marker.setPosition(event.latLng);
+        savePoint(event.latLng);
+    });
 
     window.addEventListener('resize', function () {
-        map.invalidateSize(true);
+        google.maps.event.trigger(map, 'resize');
+        map.setCenter(marker.getPosition());
     });
-});
+}
+
+window.initRegisterMap = initRegisterMap;
 </script>
+
+@if (config('tunika.google_maps.browser_key'))
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key={{ urlencode(config('tunika.google_maps.browser_key')) }}&libraries=places&callback=initRegisterMap&loading=async&v=weekly">
+    </script>
+@else
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const box = document.getElementById('mapError');
+            if (box) {
+                box.hidden = false;
+                box.textContent = 'Google Maps belum dikonfigurasi. Tambahkan GOOGLE_MAPS_API_KEY ke file .env terlebih dahulu.';
+            }
+        });
+    </script>
+@endif
 @endpush

@@ -2,6 +2,14 @@
 @section('title', 'Dashboard')
 
 @section('content')
+<div class="admin-welcome mb-4">
+    <div>
+        <div class="admin-welcome-eyebrow">TUNIKA FARM · SMART HYDROPONIC FARM</div>
+        <h1>Selamat datang, {{ auth()->user()->name }}!</h1>
+        <p>Pantau aktivitas dan perkembangan bisnis Tunika Farm dari satu tempat.</p>
+    </div>
+    <div class="admin-welcome-leaf" aria-hidden="true">🌿</div>
+</div>
 @php
     $diff = $prevIncome ? round(($income - $prevIncome) / $prevIncome * 100) : null;
     $profit = $income - $expense;

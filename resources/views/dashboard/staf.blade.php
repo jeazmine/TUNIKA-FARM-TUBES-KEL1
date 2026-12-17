@@ -2,6 +2,14 @@
 @section('title', 'Dashboard')
 
 @section('content')
+<div class="admin-welcome mb-4">
+    <div>
+        <div class="admin-welcome-eyebrow">TUNIKA FARM · OPERASIONAL</div>
+        <h1>Halo, {{ auth()->user()->name }}!</h1>
+        <p>Kelola pekerjaan harian, pesanan, stok, dan kegiatan produksi dengan mudah.</p>
+    </div>
+    <div class="admin-welcome-leaf" aria-hidden="true">🌱</div>
+</div>
 @include('partials.page-head', [
     'title' => 'Pekerjaan hari ini',
     'sub' => tgl(today(), 'l, j F Y').(in_array(today()->dayOfWeekIso, [1, 3, 5]) ? ' · hari kirim' : ''),

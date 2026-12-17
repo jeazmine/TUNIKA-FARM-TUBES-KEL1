@@ -2,45 +2,60 @@
     $user = auth()->user();
     $newOrders = \App\Models\Order::awaitingVerification()->count();
     $menu = [
-        ['dashboard', 'Dashboard', 'dashboard'],
-        ['orders.index', 'Pesanan', 'orders.*'],
-        ['schedule.index', 'Jadwal Kirim', 'schedule.*'],
-        ['tables.index', 'Meja Produksi', 'tables.*'],
-        ['harvests.index', 'Input Panen', 'harvests.*'],
-        ['expenses.index', 'Pengeluaran', 'expenses.*'],
-        ['customers.index', 'Pelanggan', 'customers.*'],
-    ];
-    $ownerMenu = [
-        ['reports.index', 'Laporan Keuangan', 'reports.*'],
-        ['products.index', 'Produk & Harga', 'products.*'],
-        ['users.index', 'Kelola Pengguna', 'users.*'],
-    ];
+    ['dashboard', 'Dashboard', 'dashboard', '⌂', 'Utama'],
+    ['orders.index', 'Pesanan', 'orders.*', '🛒', null],
+    ['schedule.index', 'Jadwal Kirim', 'schedule.*', '🚚', null],
+    ['tables.index', 'Meja Produksi', 'tables.*', '🌱', 'Operasional'],
+    ['harvests.index', 'Input Panen', 'harvests.*', '🌾', null],
+    ['expenses.index', 'Pengeluaran', 'expenses.*', '💰', null],
+    ['customers.index', 'Pelanggan', 'customers.*', '👥', 'Data'],
+];
+
+$ownerMenu = [
+    ['reports.index', 'Laporan Keuangan', 'reports.*', '📊'],
+    ['products.index', 'Produk & Harga', 'products.*', '🥬'],
+    ['users.index', 'Kelola Pengguna', 'users.*', '👤'],
+];
 @endphp
 <aside class="sidebar">
-    <a class="brand" href="{{ route('dashboard') }}"><img class="brand-logo" src="{{ asset('img/logo.png') }}" width="420" height="463" alt="Tunika Farm"></a>
+    <a class="brand sidebar-brand" href="{{ route('dashboard') }}">
+    <span class="brand-mark">
+    <img src="{{ asset('img/logo.png') }}" alt="Logo Tunika Farm">
+</span>
+
+    <span class="brand-copy"><strong>Tunika Farm</strong><small>SMART HYDROPONIC FARM</small></span>
+    </a>
+
+    <div class="sidebar-caption">MENU UTAMA</div>
     <nav class="nav flex-column gap-1" aria-label="Menu utama">
-        @foreach ($menu as [$route, $label, $pattern])
+        @foreach ($menu as [$route, $label, $pattern, $icon, $section])
+            @if ($section && !$loop->first)
+                <div class="nav-section">{{ $section }}</div>
+            @endif
             <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}" @if(request()->routeIs($pattern)) aria-current="page" @endif>
-                <span>{{ $label }}</span>
+                <span class="nav-item-label"><span class="nav-icon" aria-hidden="true">{{ $icon }}</span>{{ $label }}</span>
                 @if ($route === 'orders.index' && $newOrders)
                     <span class="badge badge-lime rounded-pill">{{ $newOrders }}</span>
                 @endif
             </a>
         @endforeach
         @if ($user->isPemilik())
-            <div class="nav-section">Khusus pemilik</div>
-            @foreach ($ownerMenu as [$route, $label, $pattern])
-                <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}">{{ $label }}</a>
+            <div class="nav-section">MANAJEMEN</div>
+            @foreach ($ownerMenu as [$route, $label, $pattern, $icon])
+                <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}">
+                    <span class="nav-item-label"><span class="nav-icon" aria-hidden="true">{{ $icon }}</span>{{ $label }}</span>
+                </a>
             @endforeach
         @endif
     </nav>
-    <div class="user-box">
-        <div class="fw-bold">{{ $user->name }}</div>
-        <div class="small mb-2" style="color: var(--tf-lime)">{{ $user->roleLabel() }}</div>
-        <a class="btn btn-link d-block text-start small" href="{{ route('catalog') }}" target="_blank" rel="noopener">Lihat halaman pembeli</a>
+
+    <div class="sidebar-user">
+        <div class="sidebar-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+        <div class="sidebar-user-meta"><strong>{{ $user->name }}</strong><small>{{ $user->roleLabel() }}</small></div>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="btn btn-link small">Keluar</button>
+            <button type="submit" class="sidebar-logout" title="Keluar" aria-label="Keluar">↪</button>
         </form>
     </div>
+    <a class="sidebar-public-link" href="{{ route('catalog') }}" target="_blank" rel="noopener">↗ Lihat halaman pembeli</a>
 </aside>

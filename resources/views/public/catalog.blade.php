@@ -76,6 +76,17 @@
 @endsection
 
 @push('styles')
+<style>
+    .product-catalog-card {
+        border: 1px solid rgba(31, 90, 55, .12);
+        border-radius: 1rem;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .product-catalog-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 .75rem 1.5rem rgba(20, 50, 30, .12);
+    }
+</style>
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 @endpush
 
@@ -484,51 +495,16 @@
 
     @else
 
-        {{-- TAMPILAN PENGUNJUNG YANG BELUM LOGIN --}}
-        <div class="card border-0 shadow-sm rounded-4 p-4 mt-4">
-
-            <div class="text-center mb-4">
-
-                <h3 class="fw-bold">
-                    Mau Pesan Sayuran?
-                </h3>
-
-                <p class="text-muted mb-3">
-                    Silakan masuk atau buat akun pelanggan terlebih dahulu
-                    untuk melakukan pemesanan di Tunika Farm.
-                </p>
-
-                <div class="d-flex justify-content-center flex-wrap gap-2">
-
-                    <a href="{{ route('customer.login') }}"
-                       class="btn btn-success px-4">
-                        Masuk
-                    </a>
-
-                    <a href="{{ route('customer.register') }}"
-                       class="btn btn-outline-success px-4">
-                        Daftar Akun
-                    </a>
-
-                </div>
-            </div>
-
-            <hr>
-
-            <h4 class="fw-bold mb-3">
-                Produk Sayuran Kami
-            </h4>
+        {{-- KATALOG PRODUK UNTUK SEMUA PENGUNJUNG --}}
+        <div class="mt-4">
+            <h3 class="fw-bold mb-3">Produk Sayuran Kami</h3>
 
             <div class="row g-3">
-
                 @forelse ($products as $product)
-
                     <div class="col-md-6 col-lg-4">
-
-                        <div class="card h-100 overflow-hidden">
-
+                        <a href="{{ route('products.public.show', $product) }}"
+                           class="card h-100 overflow-hidden text-decoration-none text-reset product-catalog-card">
                             <div class="product-visual">
-
                                 @include('partials.leaf', [
                                     'size' => 56,
                                     'color' => '#1F5A37'
@@ -539,37 +515,28 @@
                                         Stok {{ fmt_kg($product->stock_kg) }}
                                     </span>
                                 @else
-                                    <span class="badge text-bg-danger">
-                                        Stok habis
-                                    </span>
+                                    <span class="badge text-bg-danger">Stok habis</span>
                                 @endif
-
                             </div>
 
                             <div class="card-body">
-
-                                <h5 class="fw-bold">
-                                    {{ $product->name }}
-                                </h5>
-
+                                <h5 class="fw-bold mb-2">{{ $product->name }}</h5>
                                 <div class="fw-bold" style="color: var(--tf-green)">
                                     {{ rupiah($product->price_per_kg) }}/kg
                                 </div>
-
+                                <span class="small text-success d-inline-block mt-2">
+                                    Lihat detail produk →
+                                </span>
                             </div>
-                        </div>
+                        </a>
                     </div>
-
                 @empty
-
                     <div class="col-12">
                         <div class="text-center text-muted">
                             Belum ada sayur yang dijual.
                         </div>
                     </div>
-
                 @endforelse
-
             </div>
         </div>
 

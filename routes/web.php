@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Route;
 
 // Katalog tetap bisa dilihat tanpa login.
 Route::get('/', [CatalogController::class, 'index'])->name('catalog');
+Route::get('/produk/{product}', [CatalogController::class, 'show'])->name('products.public.show');
 
 // Halaman pilihan jenis login.
 Route::get('/pilih-login', function () {
@@ -222,5 +223,12 @@ Route::middleware('auth')->prefix('admin')->group(function () {
             ->except(['show'])
             ->parameters(['pengguna' => 'user'])
             ->names('users');
+
+        // Detail pelanggan dan penggantian password akun pelanggan.
+        Route::get('/pengguna/pelanggan/{customer}', [UserController::class, 'showCustomer'])
+            ->name('users.customers.show');
+
+        Route::patch('/pengguna/pelanggan/{customer}/password', [UserController::class, 'updateCustomerPassword'])
+            ->name('users.customers.password');
     });
 });
