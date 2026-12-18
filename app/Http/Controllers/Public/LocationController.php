@@ -27,6 +27,27 @@ class LocationController extends Controller
         }
     }
 
+    // Ambil alamat berdasarkan posisi pin (reverse geocoding).
+    public function reverse(Request $request, GeocodingService $geocoder)
+    {
+        $data = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        try {
+            $result = $geocoder->reverse((float) $data['lat'], (float) $data['lng']);
+
+            return response()->json($result ?? ['label' => null]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'pesan_error' => 'Alamat titik ini belum bisa ditemukan. Koordinat pin tetap tersimpan.',
+            ], 503);
+        }
+    }
+
     // Pratinjau ongkir berdasarkan koordinat peta.
     public function shipping(Request $request, ShippingService $shipping)
     {

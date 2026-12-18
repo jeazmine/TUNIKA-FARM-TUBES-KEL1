@@ -3,6 +3,7 @@
 @section('title', 'Daftar Pelanggan')
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 <style>
     #registerMap {
         height: 340px;
@@ -12,6 +13,7 @@
         background: #f2f4ef;
     }
     .map-help { font-size: .875rem; color: #6c757d; }
+    #registerMapResults { max-height: 190px; overflow-y: auto; }
 </style>
 @endpush
 
@@ -63,16 +65,22 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="locationSearch">Cari Lokasi Pengiriman</label>
                         <p class="map-help mb-2">
-                            Ketik alamat atau nama tempat. Pilih rekomendasi Google Maps yang muncul.
+                            Ketik alamat atau nama tempat, lalu pilih saran pencarian. Kamu juga bisa menggeser pin.
                         </p>
 
-                        <input type="text" id="locationSearch" class="form-control mb-2"
+                        <input type="search" id="locationSearch" class="form-control mb-2"
                                placeholder="Contoh: Cibadak, Sukabumi"
                                autocomplete="off">
+                        <div id="registerMapResults" class="list-group mb-2" hidden></div>
 
                         <div id="registerMap"
+                             data-search-url="{{ route('location.search') }}"
+                             data-reverse-url="{{ route('location.reverse') }}"
                              data-farm-lat="{{ config('tunika.farm.lat', '-6.8800418018873') }}"
                              data-farm-lng="{{ config('tunika.farm.lng', '106.77580288543375') }}">
+                        </div>
+                        <div id="registerMapStatus" class="small text-muted mt-2" aria-live="polite">
+                            Pilih lokasi pada peta atau cari alamat di atas.
                         </div>
 
                         <input type="hidden" name="latitude" id="latitude" value="{{ old('latitude') }}">
@@ -86,7 +94,7 @@
                         @enderror
 
                         <small class="map-help d-block mt-2">
-                            Pilih alamat dari rekomendasi, lalu sesuaikan pin pada peta jika diperlukan.
+                            Alamat titik pin akan ditampilkan di sini. Pastikan lokasinya sudah tepat.
                         </small>
                         <div id="mapError" class="alert alert-warning small mt-2 mb-0" hidden></div>
                     </div>
@@ -118,105 +126,160 @@
 @endsection
 
 @push('scripts')
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script>
-function initRegisterMap() {
+document.addEventListener('DOMContentLoaded', function () {
     const mapElement = document.getElementById('registerMap');
+    if (!mapElement || typeof L === 'undefined') return;
+
     const searchInput = document.getElementById('locationSearch');
     const latInput = document.getElementById('latitude');
     const lngInput = document.getElementById('longitude');
+    const results = document.getElementById('registerMapResults');
+    const status = document.getElementById('registerMapStatus');
     const errorBox = document.getElementById('mapError');
 
-    const farmLat = Number(mapElement.dataset.farmLat || -6.8800418);
-    const farmLng = Number(mapElement.dataset.farmLng || 106.7758029);
-    const oldLat = Number(latInput.value);
-    const oldLng = Number(lngInput.value);
-    const hasOldPoint = latInput.value !== '' && lngInput.value !== ''
-        && Number.isFinite(oldLat) && Number.isFinite(oldLng);
+    const farm = [
+        Number(mapElement.dataset.farmLat || -6.8800418),
+        Number(mapElement.dataset.farmLng || 106.7758029)
+    ];
+    const oldPoint = [Number(latInput.value), Number(lngInput.value)];
+    const hasOldPoint = latInput.value !== '' && lngInput.value !== '' &&
+        oldPoint.every(Number.isFinite);
 
-    const initialPoint = hasOldPoint
-        ? { lat: oldLat, lng: oldLng }
-        : { lat: farmLat, lng: farmLng };
+    const map = L.map(mapElement).setView(hasOldPoint ? oldPoint : farm, hasOldPoint ? 16 : 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
 
-    const map = new google.maps.Map(mapElement, {
-        center: initialPoint,
-        zoom: hasOldPoint ? 17 : 14,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: true
-    });
+    let marker = null;
+    let reverseTimer = null;
+    let searchTimer = null;
+    let searchController = null;
+    let reverseController = null;
 
-    const marker = new google.maps.Marker({
-        map,
-        position: initialPoint,
-        draggable: true,
-        title: 'Lokasi pengiriman'
-    });
-
-    function savePoint(point) {
-        latInput.value = Number(point.lat()).toFixed(7);
-        lngInput.value = Number(point.lng()).toFixed(7);
+    async function updateAddress(lat, lng) {
+        clearTimeout(reverseTimer);
+        reverseTimer = setTimeout(async function () {
+            if (reverseController) reverseController.abort();
+            reverseController = new AbortController();
+            status.textContent = 'Mencari alamat titik pin...';
+            try {
+                const url = new URL(mapElement.dataset.reverseUrl, window.location.origin);
+                url.searchParams.set('lat', lat);
+                url.searchParams.set('lng', lng);
+                const response = await fetch(url, {
+                    headers: { Accept: 'application/json' },
+                    signal: reverseController.signal
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.pesan_error || 'Alamat belum dapat ditemukan.');
+                status.textContent = data.label
+                    ? 'Alamat titik pin: ' + data.label
+                    : 'Alamat tidak ditemukan. Koordinat pin tetap tersimpan.';
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    status.textContent = 'Alamat belum dapat dimuat. Koordinat pin tetap tersimpan.';
+                }
+            }
+        }, 350);
     }
 
-    function moveToPlace(place) {
-        if (!place.geometry || !place.geometry.location) {
-            errorBox.hidden = false;
-            errorBox.textContent = 'Lokasi tidak memiliki koordinat. Coba pilih hasil pencarian lain.';
+    function setPoint(point, zoom = 16) {
+        const lat = Number(point.lat);
+        const lng = Number(point.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        latInput.value = lat.toFixed(7);
+        lngInput.value = lng.toFixed(7);
+        const position = [lat, lng];
+
+        if (!marker) {
+            marker = L.marker(position, { draggable: true }).addTo(map);
+            marker.on('dragend', function () {
+                const p = marker.getLatLng();
+                setPoint(p, map.getZoom());
+            });
+        } else {
+            marker.setLatLng(position);
+        }
+        map.setView(position, zoom);
+        if (errorBox) errorBox.hidden = true;
+        updateAddress(lat, lng);
+    }
+
+    if (hasOldPoint) setPoint({ lat: oldPoint[0], lng: oldPoint[1] });
+    map.on('click', event => setPoint(event.latlng));
+
+    async function searchAddress() {
+        const q = searchInput.value.trim();
+        if (q.length < 3) {
+            results.hidden = true;
+            status.textContent = 'Ketik minimal 3 karakter untuk mencari alamat.';
             return;
         }
-
-        const position = place.geometry.location;
-        map.setCenter(position);
-        map.setZoom(17);
-        marker.setPosition(position);
-        savePoint(position);
-        errorBox.hidden = true;
+        if (searchController) searchController.abort();
+        searchController = new AbortController();
+        results.hidden = false;
+        results.innerHTML = '<div class="list-group-item small">Mencari alamat...</div>';
+        try {
+            const url = new URL(mapElement.dataset.searchUrl, window.location.origin);
+            url.searchParams.set('q', q);
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                signal: searchController.signal
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.pesan_error || 'Pencarian alamat gagal.');
+            results.innerHTML = '';
+            if (!data.length) {
+                results.innerHTML = '<div class="list-group-item small text-muted">Alamat tidak ditemukan. Coba kata kunci lain.</div>';
+                return;
+            }
+            data.forEach(item => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'list-group-item list-group-item-action small text-start';
+                button.textContent = item.label;
+                button.addEventListener('click', () => {
+                    setPoint(item);
+                    results.hidden = true;
+                    results.innerHTML = '';
+                    searchInput.value = item.label;
+                });
+                results.appendChild(button);
+            });
+            status.textContent = 'Pilih alamat yang paling sesuai.';
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                results.innerHTML = '<div class="list-group-item small text-danger"></div>';
+                results.firstElementChild.textContent = error.message || 'Pencarian gagal.';
+            }
+        }
     }
 
-    savePoint(marker.getPosition());
-
-    const autocomplete = new google.maps.places.Autocomplete(searchInput, {
-        componentRestrictions: { country: 'id' },
-        fields: ['geometry', 'formatted_address', 'name'],
-        types: ['geocode', 'establishment']
+    searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        const q = searchInput.value.trim();
+        if (q.length < 3) {
+            results.hidden = true;
+            return;
+        }
+        searchTimer = setTimeout(searchAddress, 450);
+    });
+    searchInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            clearTimeout(searchTimer);
+            searchAddress();
+        }
+        if (event.key === 'Escape') results.hidden = true;
     });
 
-    autocomplete.bindTo('bounds', map);
-    autocomplete.addListener('place_changed', function () {
-        const place = autocomplete.getPlace();
-        moveToPlace(place);
-    });
-
-    marker.addListener('dragend', function () {
-        savePoint(marker.getPosition());
-    });
-
-    map.addListener('click', function (event) {
-        marker.setPosition(event.latLng);
-        savePoint(event.latLng);
-    });
-
-    window.addEventListener('resize', function () {
-        google.maps.event.trigger(map, 'resize');
-        map.setCenter(marker.getPosition());
-    });
-}
-
-window.initRegisterMap = initRegisterMap;
+    setTimeout(() => map.invalidateSize(true), 250);
+    window.addEventListener('resize', () => map.invalidateSize(true));
+});
 </script>
-
-@if (config('tunika.google_maps.browser_key'))
-    <script async defer
-        src="https://maps.googleapis.com/maps/api/js?key={{ urlencode(config('tunika.google_maps.browser_key')) }}&libraries=places&callback=initRegisterMap&loading=async&v=weekly">
-    </script>
-@else
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const box = document.getElementById('mapError');
-            if (box) {
-                box.hidden = false;
-                box.textContent = 'Google Maps belum dikonfigurasi. Tambahkan GOOGLE_MAPS_API_KEY ke file .env terlebih dahulu.';
-            }
-        });
-    </script>
-@endif
 @endpush

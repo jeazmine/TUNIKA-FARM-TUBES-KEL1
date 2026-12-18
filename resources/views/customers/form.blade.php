@@ -99,12 +99,13 @@
                     id="customerMapClear">Hapus titik</button>
             </div>
 
-            <div id="customerMapStatus" class="small text-muted mb-2">
+            <div id="customerMapStatus" class="small text-muted mb-2" aria-live="polite">
                 Pilih lokasi pelanggan pada peta.
             </div>
 
             <div id="customerMap"
                 data-search-url="{{ route('location.search') }}"
+                data-reverse-url="{{ route('location.reverse') }}"
                 data-farm-lat="{{ config('tunika.farm.lat') }}"
                 data-farm-lng="{{ config('tunika.farm.lng') }}">
             </div>
@@ -134,7 +135,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const mapBox = document.getElementById('customerMap');
@@ -152,141 +153,134 @@ document.addEventListener('DOMContentLoaded', function () {
     const farmLng = Number(mapBox.dataset.farmLng);
     const savedLat = Number(latInput.value);
     const savedLng = Number(lngInput.value);
-
     const hasSavedPoint = latInput.value !== '' && lngInput.value !== '' &&
         Number.isFinite(savedLat) && Number.isFinite(savedLng);
-
     const center = hasSavedPoint ? [savedLat, savedLng] : [farmLat, farmLng];
-    const map = L.map('customerMap').setView(center, hasSavedPoint ? 16 : 14);
 
+    const map = L.map('customerMap').setView(center, hasSavedPoint ? 16 : 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    let marker = null;
+    let marker = null, searchTimer = null, reverseTimer = null;
+    let searchController = null, reverseController = null;
+
+    async function updateAddress(lat, lng) {
+        clearTimeout(reverseTimer);
+        reverseTimer = setTimeout(async () => {
+            if (reverseController) reverseController.abort();
+            reverseController = new AbortController();
+            status.textContent = 'Mencari alamat titik pin...';
+            try {
+                const url = new URL(mapBox.dataset.reverseUrl, window.location.origin);
+                url.searchParams.set('lat', lat);
+                url.searchParams.set('lng', lng);
+                const response = await fetch(url, {
+                    headers: { Accept: 'application/json' },
+                    signal: reverseController.signal
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.pesan_error || 'Alamat belum ditemukan.');
+                status.textContent = data.label
+                    ? 'Alamat titik pin: ' + data.label
+                    : 'Alamat tidak ditemukan. Koordinat tetap tersimpan.';
+            } catch (error) {
+                if (error.name !== 'AbortError') status.textContent = 'Alamat tidak dapat dimuat. Koordinat tetap tersimpan.';
+            }
+        }, 350);
+    }
 
     function setPoint(point, zoom = 16) {
-        const lat = Number(point.lat);
-        const lng = Number(point.lng);
-
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-            status.textContent = 'Koordinat lokasi tidak valid.';
-            return;
-        }
-
+        const lat = Number(point.lat), lng = Number(point.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
         latInput.value = lat.toFixed(7);
         lngInput.value = lng.toFixed(7);
         const position = [lat, lng];
-
         if (!marker) {
             marker = L.marker(position, { draggable: true }).addTo(map);
-            marker.on('dragend', function () {
-                const p = marker.getLatLng();
-                latInput.value = p.lat.toFixed(7);
-                lngInput.value = p.lng.toFixed(7);
-                status.textContent = 'Lokasi berhasil diperbarui. Kamu bisa menggeser pin.';
-            });
-        } else {
-            marker.setLatLng(position);
-        }
-
+            marker.on('dragend', () => setPoint(marker.getLatLng(), map.getZoom()));
+        } else marker.setLatLng(position);
         map.setView(position, zoom);
-        status.textContent = 'Lokasi berhasil dipilih. Kamu bisa menggeser pin.';
+        updateAddress(lat, lng);
     }
 
-    if (hasSavedPoint) {
-        setPoint({ lat: savedLat, lng: savedLng });
-    }
-
-    map.on('click', function (event) {
-        setPoint(event.latlng);
-    });
-
-    clearButton.addEventListener('click', function () {
-        latInput.value = '';
-        lngInput.value = '';
-        if (marker) {
-            map.removeLayer(marker);
-            marker = null;
-        }
-        results.hidden = true;
-        results.innerHTML = '';
-        status.textContent = 'Titik dihapus. Silakan pilih lokasi kembali.';
-    });
+    if (hasSavedPoint) setPoint({ lat: savedLat, lng: savedLng });
+    map.on('click', event => setPoint(event.latlng));
 
     async function searchAddress() {
         const query = searchInput.value.trim();
-        if (query.length < 3) {
-            status.textContent = 'Masukkan minimal 3 karakter untuk pencarian.';
-            return;
-        }
-
-        searchButton.disabled = true;
-        searchButton.textContent = 'Mencari...';
+        if (query.length < 3) return;
+        if (searchController) searchController.abort();
+        searchController = new AbortController();
         results.hidden = false;
         results.innerHTML = '<div class="list-group-item small">Sedang mencari alamat...</div>';
-
         try {
             const url = new URL(mapBox.dataset.searchUrl, window.location.origin);
             url.searchParams.set('q', query);
-
             const response = await fetch(url, {
-                headers: { 'Accept': 'application/json' }
+                headers: { Accept: 'application/json' },
+                signal: searchController.signal
             });
             const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.pesan_error || 'Pencarian alamat gagal.');
-            }
-
-            if (!Array.isArray(data) || data.length === 0) {
-                results.innerHTML = '<div class="list-group-item small text-muted">Alamat tidak ditemukan. Coba kata kunci lain.</div>';
+            if (!response.ok) throw new Error(data.pesan_error || 'Pencarian gagal.');
+            results.innerHTML = '';
+            if (!data.length) {
+                results.innerHTML = '<div class="list-group-item small text-muted">Alamat tidak ditemukan.</div>';
                 return;
             }
-
-            results.innerHTML = '';
-            data.forEach(function (item) {
+            data.forEach(item => {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'list-group-item list-group-item-action small text-start';
-                button.textContent = item.label || 'Lokasi tanpa nama';
-                button.addEventListener('click', function () {
+                button.textContent = item.label;
+                button.addEventListener('click', () => {
                     setPoint(item);
+                    searchInput.value = item.label;
                     results.hidden = true;
                     results.innerHTML = '';
                 });
                 results.appendChild(button);
             });
-            status.textContent = 'Pilih hasil alamat yang paling sesuai.';
         } catch (error) {
-            console.error('Pencarian alamat:', error);
-            results.innerHTML = '';
-            const message = document.createElement('div');
-            message.className = 'list-group-item small text-danger';
-            message.textContent = error.message || 'Terjadi kesalahan pencarian.';
-            results.appendChild(message);
-            results.hidden = false;
-        } finally {
-            searchButton.disabled = false;
-            searchButton.textContent = 'Cari';
+            if (error.name !== 'AbortError') {
+                results.innerHTML = '';
+                const message = document.createElement('div');
+                message.className = 'list-group-item small text-danger';
+                message.textContent = error.message || 'Pencarian gagal.';
+                results.appendChild(message);
+            }
         }
     }
 
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        if (searchInput.value.trim().length < 3) {
+            results.hidden = true;
+            return;
+        }
+        searchTimer = setTimeout(searchAddress, 450);
+    });
     searchButton.addEventListener('click', searchAddress);
-    searchInput.addEventListener('keydown', function (event) {
+    searchInput.addEventListener('keydown', event => {
         if (event.key === 'Enter') {
             event.preventDefault();
+            clearTimeout(searchTimer);
             searchAddress();
         }
+        if (event.key === 'Escape') results.hidden = true;
     });
 
-    setTimeout(function () {
-        map.invalidateSize(true);
-    }, 300);
-    window.addEventListener('resize', function () {
-        map.invalidateSize(true);
+    clearButton.addEventListener('click', () => {
+        latInput.value = '';
+        lngInput.value = '';
+        if (marker) { map.removeLayer(marker); marker = null; }
+        results.hidden = true;
+        status.textContent = 'Titik dihapus. Silakan pilih lokasi kembali.';
     });
+
+    setTimeout(() => map.invalidateSize(true), 300);
+    window.addEventListener('resize', () => map.invalidateSize(true));
 });
 </script>
 @endpush

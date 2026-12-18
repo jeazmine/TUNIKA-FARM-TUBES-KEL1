@@ -18,11 +18,6 @@ return [
         'lng' => env('FARM_LNG'),
     ],
 
-    // Google Maps JavaScript API key untuk peta dan autocomplete alamat di browser.
-    'google_maps' => [
-        'browser_key' => env('GOOGLE_MAPS_API_KEY'),
-    ],
-
     // Wajib menurut aturan pemakaian Nominatim: nama aplikasi dan kontak pemilik.
     'osm_user_agent' => env('OSM_USER_AGENT') ?: 'TunikaFarm/1.0',
 

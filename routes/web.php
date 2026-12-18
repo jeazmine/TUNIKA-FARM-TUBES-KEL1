@@ -38,6 +38,10 @@ Route::get('/lokasi/cari', [LocationController::class, 'search'])
     ->middleware('throttle:location-search')
     ->name('location.search');
 
+Route::get('/lokasi/alamat', [LocationController::class, 'reverse'])
+    ->middleware('throttle:location-search')
+    ->name('location.reverse');
+
 Route::post('/ongkir', [LocationController::class, 'shipping'])
     ->middleware('throttle:shipping-preview')
     ->name('shipping.preview');

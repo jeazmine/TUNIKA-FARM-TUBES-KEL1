@@ -4,6 +4,7 @@
 
 <details class="map-picker" id="mapPicker"
          data-search-url="{{ route('location.search') }}"
+         data-reverse-url="{{ route('location.reverse') }}"
          data-farm-lat="{{ config('tunika.farm.lat') }}"
          data-farm-lng="{{ config('tunika.farm.lng') }}"
          open>
@@ -51,6 +52,8 @@
             </button>
         </div>
 
+        <div class="small text-muted"
+             id="mapAddress" aria-live="polite"></div>
         <div class="small text-muted"
              id="mapStatus"
              aria-live="polite">
