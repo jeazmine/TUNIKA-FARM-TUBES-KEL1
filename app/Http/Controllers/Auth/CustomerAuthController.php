@@ -100,7 +100,7 @@ class CustomerAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route('customer.account')
+            ->intended(route('customer.account'))
             ->with('success', 'Berhasil login. Selamat datang kembali!');
     }
 

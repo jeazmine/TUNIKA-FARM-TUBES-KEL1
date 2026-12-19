@@ -86,10 +86,10 @@
                         Pesan Sayur
                     </a>
 
-                    <a class="{{ request()->routeIs('track*') ? 'active' : '' }}"
-                       href="{{ route('track') }}"
-                       @if(request()->routeIs('track*')) aria-current="page" @endif>
-                        Cek Pesanan
+                    <a class="{{ request()->routeIs('customer.orders') ? 'active' : '' }}"
+                       href="{{ route('customer.orders') }}"
+                       @if(request()->routeIs('customer.orders')) aria-current="page" @endif>
+                        Pesanan Saya
                     </a>
 
                     {{-- Pelanggan yang sudah login --}}

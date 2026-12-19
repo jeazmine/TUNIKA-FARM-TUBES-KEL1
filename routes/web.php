@@ -14,6 +14,7 @@ use App\Http\Controllers\Public\CatalogController;
 use App\Http\Controllers\Public\LocationController;
 use App\Http\Controllers\Public\OrderStatusController;
 use App\Http\Controllers\Public\PaymentController;
+use App\Http\Controllers\Public\CustomerOrderController;
 use App\Http\Controllers\Public\TrackOrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
@@ -46,8 +47,8 @@ Route::post('/ongkir', [LocationController::class, 'shipping'])
     ->middleware('throttle:shipping-preview')
     ->name('shipping.preview');
 
-// Cek pesanan tetap bisa diakses tanpa login.
-Route::get('/cek-pesanan', [TrackOrderController::class, 'index'])->name('track');
+// Halaman lama diarahkan ke daftar pesanan pelanggan.
+Route::redirect('/cek-pesanan', '/pesanan-saya');
 
 Route::post('/cek-pesanan/lupa-kode', [TrackOrderController::class, 'forgot'])
     ->middleware('throttle:track-order')
@@ -117,6 +118,9 @@ Route::middleware('auth:customer')->group(function () {
 
     Route::get('/akun', [CustomerAuthController::class, 'account'])
         ->name('customer.account');
+
+    Route::get('/pesanan-saya', [CustomerOrderController::class, 'index'])
+        ->name('customer.orders');
 
     Route::post('/keluar', [CustomerAuthController::class, 'logout'])
         ->name('customer.logout');
