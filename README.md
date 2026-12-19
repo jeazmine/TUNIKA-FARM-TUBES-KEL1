@@ -305,11 +305,3 @@ lang/id/validation.php                pesan validasi Bahasa Indonesia
 7. Coba buka `/admin/laporan` sebagai staf: Akses ditolak.
 8. Login sebagai **pemilik**: buka laporan, export CSV dan PDF.
 
-## Bahan latihan live code
-
-- **Ubah tarif ongkir** → `ONGKIR_PER_KM` di `.env`; rumusnya di `ShippingService::fee()`.
-- **Ubah jumlah minimal per sayur** → `OrderService::MIN_KG`.
-- **Ubah umur panen atau estimasi per meja** → `ProductionTable::UMUR_PANEN_HARI` / `ESTIMASI_KG_PER_MEJA`.
-- **Ubah urutan pesanan** → tambah opsi di `OrderController::index()`.
-- **Tambah kategori pengeluaran** → `Expense::CATEGORIES`.
-- **Ubah hari kirim** → `Order::deliveryDates()`.
