@@ -49,12 +49,10 @@
         </div>
     </div>
 
-    <div class="receipt-after">
-        <div class="alert alert-warning mb-0" role="note"><strong>Penting:</strong> unduh atau simpan struk ini. Kode pesanan dibutuhkan untuk cek status.</div>
+    <div class="receipt-after"> 
         <button type="button" class="btn btn-primary btn-lg" id="saveReceipt">Cetak pesanan</button>
         <div class="receipt-links">
             <a class="btn btn-outline-secondary" href="{{ route('customer.orders') }}">Lihat Pesanan Saya</a>
-            <a class="btn btn-outline-secondary" href="{{ route('order.status', $order->track_token) }}">Cek status pesanan</a>
             <a class="btn btn-outline-secondary" href="{{ route('catalog') }}">Pesan lagi</a>
         </div>
     </div>
