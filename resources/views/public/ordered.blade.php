@@ -71,13 +71,6 @@
         const copyBtn = document.getElementById('copyCode');
         const code = struk.dataset.code;
 
-        // Ingat pesanan ini di browser (maksimal 5 terakhir) untuk halaman Cek Pesanan.
-        try {
-            const list = JSON.parse(localStorage.getItem('tf_pesanan') || '[]').filter(o => o && o.kode !== code);
-            list.unshift({ kode: code, token: struk.dataset.token, kirim: struk.dataset.kirim });
-            localStorage.setItem('tf_pesanan', JSON.stringify(list.slice(0, 5)));
-        } catch (e) { /* penyimpanan browser tidak tersedia: abaikan */ }
-
         // Selesai animasi cetak (atau langsung jika gerak dikurangi).
         const animDone = new Promise(resolve => {
             if (getComputedStyle(struk).animationName === 'none') return resolve();

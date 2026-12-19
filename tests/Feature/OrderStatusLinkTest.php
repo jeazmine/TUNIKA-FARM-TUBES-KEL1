@@ -10,7 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Link status unik, lupa kode, dan unggah ulang bukti. */
+/** Link status unik dan unggah ulang bukti. */
 class OrderStatusLinkTest extends TestCase
 {
     use RefreshDatabase;
@@ -77,18 +77,6 @@ class OrderStatusLinkTest extends TestCase
         $order = $this->placeOrder();
         $this->post('/pesanan/'.$order->track_token.'/bukti', ['proof' => UploadedFile::fake()->image('x.png')]);
         $this->assertEquals(90, $this->selada->fresh()->stock_kg);
-    }
-
-    public function test_lupa_kode_hanya_menampilkan_data_ringkas(): void
-    {
-        $order = $this->placeOrder();
-
-        $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '+62 812-9999-0001'])->assertOk()
-            ->assertSee($order->code)->assertSee('Rp 260.000')->assertSee('Lihat detail')
-            ->assertDontSee('Pagar biru rahasia')->assertDontSee('catatan pribadi')->assertDontSee('bukti-bayar');
-
-        $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '081200000000'])->assertOk()->assertSee('Belum ada pesanan dengan nomor ini');
-        $this->post('/cek-pesanan/lupa-kode', ['forgot_wa' => '123'])->assertSessionHasErrors('forgot_wa');
     }
 
     public function test_tombol_wa_memakai_nomor_62_dan_template_status(): void

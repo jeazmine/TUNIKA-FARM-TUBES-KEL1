@@ -118,7 +118,7 @@ class PaymentFlowTest extends TestCase
         $this->assertEquals(100, $this->selada->fresh()->stock_kg);
 
         auth()->logout();
-        $this->post('/cek-pesanan', ['code' => $order->code, 'whatsapp' => '081299990001'])
+        $this->actingAs($order->customer, 'customer')->get(route('order.status', $order->track_token))
             ->assertOk()->assertSee('Nominal kurang Rp 10.000')->assertSee('Ditolak');
     }
 

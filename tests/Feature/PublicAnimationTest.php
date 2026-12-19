@@ -56,7 +56,7 @@ class PublicAnimationTest extends TestCase
 
     public function test_halaman_lain_tidak_ikut_beranimasi(): void
     {
-        $html = $this->get('/cek-pesanan')->assertOk()->getContent();
+        $html = $this->actingAs(\App\Models\Customer::first(), 'customer')->get('/pesanan-saya')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-load', $html);
         $this->assertStringNotContainsString('data-reveal', $html);
