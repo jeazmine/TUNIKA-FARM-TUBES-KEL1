@@ -1,76 +1,41 @@
-
 @extends('layouts.public')
-
-@section('title', 'Login Pelanggan')
+@section('title', 'Login staf')
 
 @section('content')
-<div class="row justify-content-center py-5">
+<div class="row justify-content-center py-4">
     <div class="col-md-6 col-lg-5">
-        <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-body p-4 p-md-5">
-
-                <div class="text-center mb-4">
-                    <img src="{{ asset('img/logo.png') }}"
-                         alt="Tunika Farm"
-                         style="width: 85px; height: 85px; object-fit: contain;">
-
-                    <h3 class="fw-bold mt-3">Selamat Datang!</h3>
-                    <p class="text-muted">
-                        Masuk ke akun pelanggan Tunika Farm.
-                    </p>
+        @if (session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
+        <form method="POST" action="{{ route('login.attempt') }}" class="card" novalidate>
+            @csrf
+            <div class="card-body p-4 d-flex flex-column gap-3">
+                <div>
+                    <h1 class="h3 mb-1">Masuk</h1>
+                    <p class="text-muted mb-0">Khusus pemilik dan staf Tunika Farm. Pembeli cukup memesan di halaman Pesan Sayur.</p>
                 </div>
-
-                @if (session('success'))
-                    <div class="alert alert-success">
-                        {{ session('success') }}
+                <div>
+                    <label class="form-label" for="email">Email</label>
+                    <input class="form-control @error('email') is-invalid @enderror" type="email" id="email" name="email" value="{{ old('email') }}" autocomplete="username" autofocus>
+                    @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div>
+                    <label class="form-label" for="password">Kata sandi</label>
+                    <input class="form-control @error('password') is-invalid @enderror" type="password" id="password" name="password" autocomplete="current-password">
+                    @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
+                    <label class="form-check-label" for="remember">Ingat saya</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">Masuk</button>
+                @if (app()->environment('local'))
+                    <div class="border-top pt-3 small text-muted">
+                        <div class="eyebrow mb-1">Akun demo</div>
+                        Pemilik: pemilik@tunika.id / pemilik123<br>
+                        Staf: staf@tunika.id / staf123
                     </div>
                 @endif
-
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        @foreach ($errors->all() as $error)
-                            <div>{{ $error }}</div>
-                        @endforeach
-                    </div>
-                @endif
-
-                <form action="{{ route('customer.login.store') }}" method="POST">
-                    @csrf
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Nomor WhatsApp</label>
-                        <input type="tel"
-                               name="whatsapp"
-                               class="form-control"
-                               value="{{ old('whatsapp') }}"
-                               placeholder="08xxxxxxxxxx"
-                               required>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">Password</label>
-                        <input type="password"
-                               name="password"
-                               class="form-control"
-                               placeholder="Masukkan password"
-                               required>
-                    </div>
-
-                    <button type="submit" class="btn btn-success w-100 py-2">
-                        Masuk
-                    </button>
-                </form>
-
-                <div class="text-center mt-4">
-                    <span class="text-muted">Belum punya akun?</span>
-                    <a href="{{ route('customer.register') }}"
-                       class="text-success fw-semibold text-decoration-none">
-                        Daftar sekarang
-                    </a>
-                </div>
-
             </div>
-        </div>
+        </form>
     </div>
 </div>
 @endsection

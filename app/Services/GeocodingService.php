@@ -120,7 +120,7 @@ class GeocodingService
                         'lang' => 'en',
                     ])->throw()->json();
 
-                    $properties = $response['features'][0]['properexties'] ?? null;
+                    $properties = $response['features'][0]['properties'] ?? null;
 
                     if (!$properties) {
                         return null;
