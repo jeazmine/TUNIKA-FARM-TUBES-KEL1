@@ -14,22 +14,11 @@ use App\Models\User;
 use App\Services\ShippingService;
 use Illuminate\Database\Seeder;
 
-/**
- * Data awal untuk demo. Jalankan dengan:
- *   php artisan migrate:fresh --seed
- *
- * Akun demo:
- *   Pemilik : pemilik@tunika.id / pemilik123
- *   Staf    : staf@tunika.id    / staf123
- *
- * Nama pelanggan, harga, dan angka transaksi adalah CONTOH.
- * Ganti dengan data asli dari Tunika Farm sebelum demo.
- */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $owner = User::create(['name' => 'A. Iklil', 'email' => 'pemilik@tunika.id', 'password' => 'pemilik123', 'role' => 'pemilik']);
+        $owner = User::create(['name' => 'Iklil', 'email' => 'pemilik@tunika.id', 'password' => 'pemilik123', 'role' => 'pemilik']);
         $staff = User::create(['name' => 'Nendi', 'email' => 'staf@tunika.id', 'password' => 'staf123', 'role' => 'staf']);
 
         $selada = Product::create(['name' => 'Selada Keriting Hijau', 'price_per_kg' => 25000, 'stock_kg' => 150, 'min_stock_kg' => 30]);
