@@ -99,11 +99,9 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 ## Fitur pembeli
 
 - Titik antar di peta (opsional): cari alamat, geser penanda, atau pakai lokasi saya. Ringkasan menampilkan subtotal, jarak, ongkir, dan total.
-- Form pesan bertahap tanpa login, lalu halaman bayar (rekening atau QRIS) untuk unggah bukti (JPG, PNG, atau PDF, maksimal 2 MB).
+- Form pesan bertahap (pelanggan login dulu), lalu halaman bayar (rekening atau QRIS) untuk unggah bukti (JPG, PNG, atau PDF, maksimal 2 MB).
 - **Struk pesanan** dengan tombol salin kode dan **unduh PNG**.
-- **Link status unik** per pesanan (`/pesanan/{token}`), tanpa login. Di sini pembeli juga mengunggah ulang bukti yang ditolak.
-- **Cek pesanan** dengan kode + nomor WhatsApp. Pesanan terakhir diingat di browser pembeli.
-- **Lupa kode**: cukup masukkan nomor WhatsApp.
+- **Pesanan Saya** (`/pesanan-saya`): daftar pesanan pelanggan yang login, dengan filter status. Kartu pesanan membuka **link status** (`/pesanan/{token}`) yang hanya bisa dibuka pemiliknya. Di sana pembeli juga mengunggah ulang bukti yang ditolak.
 - **Notifikasi WhatsApp**: staf menekan tombol "Kabari pelanggan via WA", yang membuka WhatsApp dengan pesan siap kirim. Pesan tidak terkirim otomatis. Teksnya ada di `config/tunika.php`.
 
 ## Sepuluh fitur wajib

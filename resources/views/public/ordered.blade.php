@@ -44,8 +44,6 @@
 
                 <div class="receipt-sec receipt-small">Transfer bank · bukti diterima {{ tgl($order->payment_submitted_at, 'H.i') }}</div>
 
-                <div class="receipt-sec receipt-small">Untuk cek status, buka halaman Cek Pesanan lalu masukkan kode {{ $order->code }} dan nomor WhatsApp kamu.</div>
-
                 <div class="receipt-sec text-center fw-semibold">Terima kasih sudah belanja sayur segar</div>
             </div>
         </div>

@@ -7,7 +7,6 @@
         @include('partials.flash')
 
         <div>
-            <div class="eyebrow mb-1" style="color: var(--tf-green)">Langkah terakhir</div>
             <h1 class="h2 mb-1">Bayar dulu, pesanan langsung masuk</h1>
             <p class="text-muted mb-0">
                 Pesananmu belum tersimpan. Transfer sesuai nominal,

@@ -27,13 +27,6 @@
                     <label class="form-check-label" for="remember">Ingat saya</label>
                 </div>
                 <button type="submit" class="btn btn-primary btn-lg">Masuk</button>
-                @if (app()->environment('local'))
-                    <div class="border-top pt-3 small text-muted">
-                        <div class="eyebrow mb-1">Akun demo</div>
-                        Pemilik: pemilik@tunika.id / pemilik123<br>
-                        Staf: staf@tunika.id / staf123
-                    </div>
-                @endif
             </div>
         </form>
     </div>
