@@ -55,12 +55,8 @@
                         <small class="text-muted">Gunakan nomor WhatsApp aktif.</small>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Alamat / Patokan</label>
-                        <textarea name="address" class="form-control" rows="3"
-                                  placeholder="Contoh: Rumah pagar hitam, dekat masjid"
-                                  required>{{ old('address') }}</textarea>
-                    </div>
+                    {{-- Alamat diisi otomatis dari hasil pencarian atau titik pin peta. --}}
+                    <input type="hidden" name="address" id="address" value="{{ old('address') }}">
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="locationSearch">Cari Lokasi Pengiriman</label>
@@ -136,6 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const searchInput = document.getElementById('locationSearch');
     const latInput = document.getElementById('latitude');
     const lngInput = document.getElementById('longitude');
+    const addressInput = document.getElementById('address');
     const results = document.getElementById('registerMapResults');
     const status = document.getElementById('registerMapStatus');
     const errorBox = document.getElementById('mapError');
@@ -176,6 +173,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.pesan_error || 'Alamat belum dapat ditemukan.');
+                if (data.label && addressInput) addressInput.value = data.label;
                 status.textContent = data.label
                     ? 'Alamat titik pin: ' + data.label
                     : 'Alamat tidak ditemukan. Koordinat pin tetap tersimpan.';
@@ -245,6 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 button.textContent = item.label;
                 button.addEventListener('click', () => {
                     setPoint(item);
+                    if (addressInput) addressInput.value = item.label || '';
                     results.hidden = true;
                     results.innerHTML = '';
                     searchInput.value = item.label;

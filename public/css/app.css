@@ -415,16 +415,18 @@ body { background: #f5f8f5; color: #17251d; }
 .sidebar .nav-link:hover { background:rgba(255,255,255,.08); color:#fff; transform:translateX(2px); }
 .sidebar .nav-link.active { background:linear-gradient(100deg,#39865c,#4b9967); color:#fff; box-shadow:0 7px 18px rgba(0,0,0,.12); }
 .nav-item-label { display:flex; align-items:center; gap:.8rem; }
-.nav-icon { width:1.35rem; text-align:center; font-size:1.08rem; color:#b8dba8; line-height:1; }
+.nav-icon { width:1.35rem; height:1.35rem; display:inline-grid; place-items:center; color:#b8dba8; line-height:1; flex:none; }
+.nav-icon .icon { display:block; transition:transform .18s ease; }
+.sidebar .nav-link:hover .nav-icon .icon { transform:scale(1.08); }
 .sidebar .nav-link.active .nav-icon { color:#fff; }
 .sidebar-user { margin-top:auto; border-top:1px solid rgba(255,255,255,.13); padding:.95rem .35rem .25rem; display:flex; align-items:center; gap:.65rem; }
 .sidebar-avatar,.topbar-avatar { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; flex:none; background:#e0f1df; color:#205c3b; font-weight:800; }
 .sidebar-user-meta { min-width:0; display:flex; flex:1; flex-direction:column; line-height:1.3; }
 .sidebar-user-meta strong { color:#fff; font-size:.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sidebar-user-meta small { color:#a9c8b6; font-size:.7rem; }
-.sidebar-logout { border:0; background:rgba(255,255,255,.08); color:#e3f1e8; width:34px; height:34px; border-radius:9px; font-size:1.2rem; }
+.sidebar-logout { display:grid; place-items:center; padding:0; border:0; background:rgba(255,255,255,.08); color:#e3f1e8; width:34px; height:34px; border-radius:9px; font-size:1.2rem; }
 .sidebar-logout:hover { background:rgba(255,255,255,.16); }
-.sidebar-public-link { color:#a9c8b6; font-size:.72rem; text-decoration:none; padding:.35rem .45rem; }
+.sidebar-public-link { display:inline-flex; align-items:center; gap:.4rem; color:#a9c8b6; font-size:.72rem; text-decoration:none; padding:.35rem .45rem; }
 .sidebar-public-link:hover { color:#fff; }
 .main-content { max-width:none; padding:0 clamp(1.25rem,2.5vw,2.7rem) 3rem; }
 .admin-topbar { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid #e8eee9; margin:0 0 1.8rem; }

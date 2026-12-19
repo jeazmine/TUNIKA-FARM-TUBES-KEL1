@@ -2,19 +2,19 @@
     $user = auth()->user();
     $newOrders = \App\Models\Order::awaitingVerification()->count();
     $menu = [
-    ['dashboard', 'Dashboard', 'dashboard', '⌂', 'Utama'],
-    ['orders.index', 'Pesanan', 'orders.*', '🛒', null],
-    ['schedule.index', 'Jadwal Kirim', 'schedule.*', '🚚', null],
-    ['tables.index', 'Meja Produksi', 'tables.*', '🌱', 'Operasional'],
-    ['harvests.index', 'Input Panen', 'harvests.*', '🌾', null],
-    ['expenses.index', 'Pengeluaran', 'expenses.*', '💰', null],
-    ['customers.index', 'Pelanggan', 'customers.*', '👥', 'Data'],
+    ['dashboard', 'Dashboard', 'dashboard', 'dashboard', 'Utama'],
+    ['orders.index', 'Pesanan', 'orders.*', 'cart', null],
+    ['schedule.index', 'Jadwal Kirim', 'schedule.*', 'truck', null],
+    ['tables.index', 'Meja Produksi', 'tables.*', 'sprout', 'Operasional'],
+    ['harvests.index', 'Input Panen', 'harvests.*', 'wheat', null],
+    ['expenses.index', 'Pengeluaran', 'expenses.*', 'wallet', null],
+    ['customers.index', 'Pelanggan', 'customers.*', 'users', 'Data'],
 ];
 
 $ownerMenu = [
-    ['reports.index', 'Laporan Keuangan', 'reports.*', '📊'],
-    ['products.index', 'Produk & Harga', 'products.*', '🥬'],
-    ['users.index', 'Kelola Pengguna', 'users.*', '👤'],
+    ['reports.index', 'Laporan Keuangan', 'reports.*', 'chart'],
+    ['products.index', 'Produk & Harga', 'products.*', 'leaf'],
+    ['users.index', 'Kelola Pengguna', 'users.*', 'user-cog'],
 ];
 @endphp
 <aside class="sidebar">
@@ -33,7 +33,7 @@ $ownerMenu = [
                 <div class="nav-section">{{ $section }}</div>
             @endif
             <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}" @if(request()->routeIs($pattern)) aria-current="page" @endif>
-                <span class="nav-item-label"><span class="nav-icon" aria-hidden="true">{{ $icon }}</span>{{ $label }}</span>
+                <span class="nav-item-label"><span class="nav-icon" aria-hidden="true"><x-icon :name="$icon" /></span>{{ $label }}</span>
                 @if ($route === 'orders.index' && $newOrders)
                     <span class="badge badge-lime rounded-pill">{{ $newOrders }}</span>
                 @endif
@@ -43,7 +43,7 @@ $ownerMenu = [
             <div class="nav-section">MANAJEMEN</div>
             @foreach ($ownerMenu as [$route, $label, $pattern, $icon])
                 <a class="nav-link {{ request()->routeIs($pattern) ? 'active' : '' }}" href="{{ route($route) }}">
-                    <span class="nav-item-label"><span class="nav-icon" aria-hidden="true">{{ $icon }}</span>{{ $label }}</span>
+                    <span class="nav-item-label"><span class="nav-icon" aria-hidden="true"><x-icon :name="$icon" /></span>{{ $label }}</span>
                 </a>
             @endforeach
         @endif
@@ -54,8 +54,8 @@ $ownerMenu = [
         <div class="sidebar-user-meta"><strong>{{ $user->name }}</strong><small>{{ $user->roleLabel() }}</small></div>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="sidebar-logout" title="Keluar" aria-label="Keluar">↪</button>
+            <button type="submit" class="sidebar-logout" title="Keluar" aria-label="Keluar"><x-icon name="log-out" :size="18" /></button>
         </form>
     </div>
-    <a class="sidebar-public-link" href="{{ route('catalog') }}" target="_blank" rel="noopener">↗ Lihat halaman pembeli</a>
+    <a class="sidebar-public-link" href="{{ route('catalog') }}" target="_blank" rel="noopener"><x-icon name="external" :size="14" /> Lihat halaman pembeli</a>
 </aside>
