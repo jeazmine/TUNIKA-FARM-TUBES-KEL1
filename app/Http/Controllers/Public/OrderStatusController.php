@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
-/** Halaman status pesanan lewat link unik (token), tanpa login. */
+/** Halaman status pesanan lewat link unik (token), khusus pemilik pesanan. */
 class OrderStatusController extends Controller
 {
     public function show(string $token)
@@ -47,6 +48,13 @@ class OrderStatusController extends Controller
     {
         abort_unless(preg_match('/^[A-Za-z0-9]{32}$/', $token), 404);
 
-        return Order::with('items.product', 'customer.area')->where('track_token', $token)->firstOrFail();
+        // Hanya pemilik pesanan yang boleh membuka; selain itu 404.
+        $customerId = Auth::guard('customer')->id();
+        abort_unless($customerId, 404);
+
+        return Order::with('items.product', 'customer.area')
+            ->where('track_token', $token)
+            ->where('customer_id', $customerId)
+            ->firstOrFail();
     }
 }

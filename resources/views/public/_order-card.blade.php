@@ -26,7 +26,15 @@
             <div class="col-sm-6"><div class="eyebrow">Tanggal kirim</div>{{ tgl($order->delivery_date, 'l, j F Y') }}</div>
             @if ($public ?? false)
                 <div class="col-sm-6"><div class="eyebrow">Nomor WhatsApp</div><span class="num">{{ mask_whatsapp($order->customer->whatsapp) }}</span></div>
-                <div class="col-sm-6"><div class="eyebrow">Alamat</div>{{ $order->customer->area ? $order->customer->area->district.', '.$order->customer->area->city : '-' }}</div>
+                <div class="col-12">
+                    <div class="eyebrow">Alamat</div>
+                    @if ($order->customer->address) <div>Patokan: {{ $order->customer->address }}</div> @endif
+                    @if ($order->dest_lat !== null && $order->dest_lng !== null)
+                        <div class="text-muted">Koordinat: <span class="num">{{ $order->dest_lat }}, {{ $order->dest_lng }}</span></div>
+                    @endif
+                    @if ($order->shipping_distance_km > 0) <div class="text-muted">Jarak: {{ \App\Services\ShippingService::kmText($order->shipping_distance_km) }}</div> @endif
+                    @if ($order->mapUrl()) <a class="small" href="{{ $order->mapUrl() }}" target="_blank" rel="noopener">Lihat di peta</a> @endif
+                </div>
             @else
                 <div class="col-12"><div class="eyebrow">Alamat</div>{{ $order->customer->address }}</div>
             @endif

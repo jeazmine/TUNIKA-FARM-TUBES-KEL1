@@ -7,7 +7,7 @@
         @include('partials.flash')
         <div>
             <h1 class="h2 mb-1">Status pesanan {{ $order->code }}</h1>
-            <p class="text-muted mb-0">Simpan link halaman ini untuk memantau pesananmu kapan saja.</p>
+            <a href="{{ route('customer.orders') }}">← Kembali ke Pesanan Saya</a>
         </div>
 
         @if ($order->status === 'ditolak')
