@@ -14,10 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
-/**
- * Bersihkan data transaksi hasil uji coba sebelum aplikasi dipakai sungguhan.
- * Pengguna, produk dan meja produksi tidak disentuh.
- */
+// untuk reset data uji coba, kalo pemilik mau pake sistem nya beneran
+
 class ResetTransaksi extends Command
 {
     protected $signature = 'tunika:reset-transaksi
