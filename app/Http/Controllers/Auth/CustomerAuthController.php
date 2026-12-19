@@ -110,8 +110,10 @@ class CustomerAuthController extends Controller
         $customer = Auth::guard('customer')->user();
 
         $orders = $customer->orders()
-            ->latest()
-            ->paginate(10);
+            ->with('items.product')
+            ->latest('id')
+            ->limit(3)
+            ->get();
 
         return view('auth.customer.account', compact(
             'customer',

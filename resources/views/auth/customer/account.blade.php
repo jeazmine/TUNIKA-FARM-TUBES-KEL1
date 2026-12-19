@@ -58,28 +58,10 @@
 
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
-            <h4 class="fw-bold mb-3">Riwayat Pesanan</h4>
+            <h4 class="fw-bold mb-3">Pesanan Terbaru</h4>
 
             @forelse ($orders as $order)
-                <div class="border rounded-3 p-3 mb-3">
-                    <div class="d-flex justify-content-between flex-wrap gap-2">
-                        <strong>Pesanan #{{ $order->getKey() }}</strong>
-
-                        <span class="badge bg-secondary">
-                            {{ $order->status ?? 'Diproses' }}
-                        </span>
-                    </div>
-
-                    <small class="text-muted">
-                        {{ $order->created_at?->format('d M Y, H:i') }}
-                    </small>
-
-                    @if ($order->getAttribute('total') !== null)
-                        <div class="mt-2 fw-semibold">
-                            Rp{{ number_format($order->total, 0, ',', '.') }}
-                        </div>
-                    @endif
-                </div>
+                <div class="mb-3">@include('public._my-order-card', ['order' => $order])</div>
             @empty
                 <div class="text-center py-4">
                     <p class="text-muted mb-2">
@@ -91,9 +73,9 @@
                 </div>
             @endforelse
 
-            <div class="mt-3">
-                {{ $orders->links() }}
-            </div>
+            @if ($orders->isNotEmpty())
+                <a href="{{ route('customer.orders') }}" class="btn btn-outline-success">Lihat semua pesanan</a>
+            @endif
         </div>
     </div>
 
