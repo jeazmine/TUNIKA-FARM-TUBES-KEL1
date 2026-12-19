@@ -226,7 +226,7 @@ class PaymentFlowTest extends TestCase
         // sesi lain (pembeli lain) tidak boleh membuka struk
         $this->flushSession();
         $this->get(route('pay.show', $order->code))->assertNotFound();
-        $this->get(route('order.status', $order->track_token))->assertOk();
+        $this->actingAs($order->customer, 'customer')->get(route('order.status', $order->track_token))->assertOk();
         $this->assertFileExists(public_path('js/html-to-image.min.js'));
     }
 

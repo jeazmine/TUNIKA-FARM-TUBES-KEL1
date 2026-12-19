@@ -43,10 +43,10 @@ class OrderStatusLinkTest extends TestCase
         $order = $this->placeOrder();
         $this->assertSame(32, strlen($order->track_token));
 
-        $this->get('/pesanan/'.$order->track_token)->assertOk()
+        $this->actingAs($order->customer, 'customer')->get('/pesanan/'.$order->track_token)->assertOk()
             ->assertSee($order->code)->assertSee('Menunggu verifikasi')->assertSee('0812****0001')
-            ->assertSee('Kecamatan Dekat 2, Kota Contoh A')
-            ->assertDontSee('081299990001')->assertDontSee('Pagar biru rahasia');
+            ->assertSee('Pagar biru rahasia')
+            ->assertDontSee('081299990001');
     }
 
     public function test_token_salah_404_dan_semua_pesanan_lama_punya_token(): void
@@ -64,9 +64,9 @@ class OrderStatusLinkTest extends TestCase
         auth()->logout();
         $this->assertEquals(100, $this->selada->fresh()->stock_kg);
 
-        $this->get('/pesanan/'.$order->track_token)->assertSee('Unggah ulang bukti transfer')->assertSee('Nominal kurang');
-        $this->post('/pesanan/'.$order->track_token.'/bukti', [])->assertSessionHasErrors('proof');
-        $this->post('/pesanan/'.$order->track_token.'/bukti', ['proof' => UploadedFile::fake()->image('baru.png')])->assertRedirect();
+        $this->actingAs($order->customer, 'customer')->get('/pesanan/'.$order->track_token)->assertSee('Unggah ulang bukti transfer')->assertSee('Nominal kurang');
+        $this->actingAs($order->customer, 'customer')->post('/pesanan/'.$order->track_token.'/bukti', [])->assertSessionHasErrors('proof');
+        $this->actingAs($order->customer, 'customer')->post('/pesanan/'.$order->track_token.'/bukti', ['proof' => UploadedFile::fake()->image('baru.png')])->assertRedirect();
 
         $this->assertSame('menunggu_verifikasi', $order->fresh()->status);
         $this->assertEquals(90, $this->selada->fresh()->stock_kg);
@@ -75,7 +75,7 @@ class OrderStatusLinkTest extends TestCase
     public function test_pesanan_yang_tidak_ditolak_tidak_bisa_unggah_ulang(): void
     {
         $order = $this->placeOrder();
-        $this->post('/pesanan/'.$order->track_token.'/bukti', ['proof' => UploadedFile::fake()->image('x.png')]);
+        $this->actingAs($order->customer, 'customer')->post('/pesanan/'.$order->track_token.'/bukti', ['proof' => UploadedFile::fake()->image('x.png')]);
         $this->assertEquals(90, $this->selada->fresh()->stock_kg);
     }
 
