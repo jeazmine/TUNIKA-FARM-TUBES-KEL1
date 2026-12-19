@@ -67,14 +67,13 @@ class OrderService
     /**
      * Simpan pesanan SETELAH bukti transfer ada. Stok dicek ulang dan langsung ditahan (dikurangi).
      * $shipping adalah hasil ShippingService::quote() yang dihitung server.
-     * $verified = true untuk pesanan WhatsApp yang dicatat staf: pembayaran sudah diterima, langsung diproses.
      */
-    public function place(Customer $customer, array $items, string $deliveryDate, string $source, ?string $notes, UploadedFile $proof, array $shipping, bool $verified = false): Order
+    public function place(Customer $customer, array $items, string $deliveryDate, string $source, ?string $notes, UploadedFile $proof, array $shipping): Order
     {
         $path = $proof->store('bukti-bayar');
 
         try {
-            return DB::transaction(function () use ($customer, $items, $deliveryDate, $source, $notes, $path, $verified, $shipping) {
+            return DB::transaction(function () use ($customer, $items, $deliveryDate, $source, $notes, $path, $shipping) {
                 // Kunci baris produk, cek stok sekali lagi, lalu kurangi.
                 $errors = [];
                 foreach ($items as $item) {
@@ -91,11 +90,11 @@ class OrderService
                     'code' => Order::nextCode(),
                     'customer_id' => $customer->id,
                     'delivery_date' => $deliveryDate,
-                    'status' => $verified ? 'diproses' : 'menunggu_verifikasi',
-                    'payment_status' => $verified ? 'lunas' : 'belum',
+                    'status' => 'menunggu_verifikasi',
+                    'payment_status' => 'belum',
                     'payment_proof' => $path,
                     'payment_submitted_at' => now(),
-                    'paid_at' => $verified ? today() : null,
+                    'paid_at' => null,
                     'source' => $source,
                     'notes' => $notes,
                     'shipping_fee' => $shipping['fee'],
@@ -121,9 +120,7 @@ class OrderService
                 $order->update(['subtotal' => $goods, 'total' => $total]);
 
                 ActivityLog::record(
-                    $verified
-                        ? "Pesanan {$order->code} dicatat dari WhatsApp, bukti bayar diterima (".rupiah($total).')'
-                        : "Pesanan {$order->code} masuk dengan bukti bayar (".rupiah($total).')',
+                    "Pesanan {$order->code} masuk dengan bukti bayar (".rupiah($total).')',
                     $source === 'website' ? $customer->name : null
                 );
 

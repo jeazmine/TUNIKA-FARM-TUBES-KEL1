@@ -149,8 +149,6 @@ Route::middleware('auth')->prefix('admin')->group(function () {
 
     // Pesanan
     Route::get('/pesanan', [OrderController::class, 'index'])->name('orders.index');
-    Route::get('/pesanan/baru', [OrderController::class, 'create'])->name('orders.create');
-    Route::post('/pesanan', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::patch('/pesanan/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
     Route::get('/pesanan/{order}/bukti', [OrderController::class, 'proof'])->name('orders.proof');

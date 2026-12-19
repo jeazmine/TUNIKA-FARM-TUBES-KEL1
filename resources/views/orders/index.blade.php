@@ -4,8 +4,7 @@
 @section('content')
 @include('partials.page-head', [
     'title' => 'Pesanan',
-    'sub' => 'Pesanan yang sudah ada bukti bayarnya, dari website dan WhatsApp',
-    'actions' => '<a class="btn btn-primary" href="'.route('orders.create').'">+ Catat pesanan dari WA</a>',
+    'sub' => 'Pesanan yang sudah ada bukti bayarnya',
 ])
 
 <div class="card"><div class="card-body">

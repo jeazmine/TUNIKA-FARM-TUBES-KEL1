@@ -40,7 +40,6 @@ stateDiagram-v2
 ```
 
 - Saat **ditolak** atau **dibatalkan**, stok dikembalikan.
-- Pesanan WhatsApp dicatat staf beserta bukti bayarnya dan langsung berstatus **diproses**.
 - Pemasukan dihitung sejak pembayaran dibenarkan, berdasarkan tanggal bayar. Pesanan ditolak atau dibatalkan tidak dihitung.
 
 ## Aturan pesanan
@@ -77,7 +76,6 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 - Semua panggilan ke Nominatim dan OSRM dilakukan server Laravel (`GeocodingService`, `DistanceService`). Browser pembeli hanya memuat gambar peta dari `tile.openstreetmap.org`.
 - Pencarian alamat hanya berjalan saat tombol **Cari** ditekan. Hasil pencarian disimpan di cache 7 hari, jarak rute 1 hari.
 - Ongkir dihitung server saat pembeli menekan "Pesan dan lanjut bayar", lalu dikunci sampai bukti diunggah supaya nominal transfer tidak berubah.
-- Pesanan WhatsApp yang dicatat staf memakai jarak kecamatan pelanggan.
 - Server publik OSRM dan Nominatim adalah layanan gratis tanpa jaminan, dengan batas pemakaian wajar.
 
 ## Meja produksi
