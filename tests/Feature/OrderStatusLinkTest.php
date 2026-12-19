@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Area;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,16 +21,19 @@ class OrderStatusLinkTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         Storage::fake('local');
+        config(['tunika.farm' => ['lat' => '-6.8800625', 'lng' => '106.7757969']]);
+        \Illuminate\Support\Facades\Http::fake(['router.project-osrm.org/*' => \Illuminate\Support\Facades\Http::response(['code' => 'Ok', 'routes' => [['distance' => 5000]]])]);
         $this->selada = Product::where('name', 'Selada Keriting Hijau')->first();
         $this->selada->update(['stock_kg' => 100]);
     }
 
     private function placeOrder(): Order
     {
-        $this->post('/pesan', [
-            'name' => 'Warung Uji', 'whatsapp' => '081299990001',
-            'area_id' => Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Pagar biru rahasia',
+        $buyer = Customer::create(['name' => 'Warung Uji', 'whatsapp' => '081299990001', 'address' => 'x', 'password' => 'rahasia123']);
+        $this->actingAs($buyer, 'customer')->post('/pesan', [
+            'landmark' => 'Pagar biru rahasia', 'lat' => '-6.8905', 'lng' => '106.7850',
             'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 10], 'notes' => 'catatan pribadi',
         ])->assertRedirect(route('pay.create'));
         $this->post('/bayar', ['proof' => UploadedFile::fake()->image('b.jpg')])->assertRedirect();

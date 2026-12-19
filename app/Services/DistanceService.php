@@ -2,40 +2,24 @@
 
 namespace App\Services;
 
-use App\Models\Area;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
  * Menghitung jarak pengiriman.
  * Website: rute jalan OSRM, dengan estimasi garis lurus sebagai cadangan.
- * Pesanan staf: tetap mendukung estimasi berdasarkan kecamatan.
  */
 class DistanceService
 {
     private const URL = 'https://router.project-osrm.org/route/v1/driving/';
 
     /**
-     * Metode lama untuk pesanan staf yang memakai kecamatan.
+     * Jarak ke titik tujuan. Koordinat wajib tersedia.
+     * $straightLineOnly = true melewati OSRM dan langsung memakai garis lurus.
      */
-    public function distanceKm(?float $lat, ?float $lng, Area $area): array
+    public function distanceForPoint(float $lat, float $lng, bool $straightLineOnly = false): array
     {
-        $km = ($lat !== null && $lng !== null)
-            ? $this->routeKm($lat, $lng)
-            : null;
-
-        return $km !== null
-            ? ['km' => $km, 'source' => 'osm']
-            : ['km' => round((float) $area->distance_km, 1), 'source' => 'kecamatan'];
-    }
-
-    /**
-     * Metode baru untuk pelanggan website.
-     * Koordinat tujuan wajib tersedia.
-     */
-    public function distanceForPoint(float $lat, float $lng): array
-    {
-        $km = $this->routeKm($lat, $lng);
+        $km = $straightLineOnly ? null : $this->routeKm($lat, $lng);
 
         if ($km !== null) {
             return ['km' => $km, 'source' => 'osm'];

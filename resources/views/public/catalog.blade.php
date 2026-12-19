@@ -445,7 +445,7 @@
                                 <div>
                                     <dt>Jarak</dt>
                                     <dd id="summaryDistance">
-                                        Pilih kecamatan dulu
+                                        Tandai lokasi di peta dulu
                                     </dd>
                                 </div>
 

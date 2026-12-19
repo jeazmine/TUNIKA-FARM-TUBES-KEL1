@@ -52,7 +52,7 @@ class OrderStatusController extends Controller
         $customerId = Auth::guard('customer')->id();
         abort_unless($customerId, 404);
 
-        return Order::with('items.product', 'customer.area')
+        return Order::with('items.product', 'customer')
             ->where('track_token', $token)
             ->where('customer_id', $customerId)
             ->firstOrFail();

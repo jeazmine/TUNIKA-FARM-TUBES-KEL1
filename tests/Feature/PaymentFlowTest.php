@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Area;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -23,7 +22,10 @@ class PaymentFlowTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         Storage::fake('local');
+        config(['tunika.farm' => ['lat' => '-6.8800625', 'lng' => '106.7757969']]);
+        \Illuminate\Support\Facades\Http::fake(['router.project-osrm.org/*' => \Illuminate\Support\Facades\Http::response(['code' => 'Ok', 'routes' => [['distance' => 5000]]])]);
         config(['payment.account_number' => '1234567890', 'payment.bank_name' => 'Bank Uji', 'payment.account_holder' => 'Tunika Farm']);
         $this->selada = Product::where('name', 'Selada Keriting Hijau')->first();
         $this->selada->update(['stock_kg' => 100]);
@@ -32,9 +34,10 @@ class PaymentFlowTest extends TestCase
     /** Isi form pesan (belum membayar). */
     private function fillForm(int $kg = 10)
     {
-        return $this->post('/pesan', [
-            'name' => 'Warung Uji', 'whatsapp' => '081299990001',
-            'area_id' => Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Jl. Percobaan No. 1',
+        $buyer = Customer::firstOrCreate(['whatsapp' => '081299990001'], ['name' => 'Warung Uji', 'address' => 'x', 'password' => 'rahasia123']);
+
+        return $this->actingAs($buyer, 'customer')->post('/pesan', [
+            'landmark' => 'Jl. Percobaan No. 1', 'lat' => '-6.8905', 'lng' => '106.7850',
             'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => $kg],
         ]);
     }
@@ -173,23 +176,6 @@ class PaymentFlowTest extends TestCase
     {
         $this->get(route('pay.create'))->assertRedirect(route('catalog'));
         $this->get(route('pay.show', Order::first()->code))->assertNotFound();
-    }
-
-    public function test_catat_pesanan_wa_wajib_bukti_dan_langsung_diproses_lunas(): void
-    {
-        $staf = $this->staf();
-        $customer = Customer::whereNotNull('area_id')->first();
-        $customer->update(['area_id' => Area::where('district', 'Kecamatan Dekat 2')->value('id')]);
-        $data = ['customer_id' => $customer->id, 'delivery_date' => Order::deliveryDates()[0], 'qty' => [$this->selada->id => 30]];
-
-        $this->actingAs($staf)->post('/admin/pesanan', $data)->assertSessionHasErrors('proof');
-
-        $this->actingAs($staf)->post('/admin/pesanan', $data + ['proof' => UploadedFile::fake()->image('bukti.png')])->assertRedirect();
-        $order = Order::latest('id')->first();
-        $this->assertSame('diproses', $order->status);
-        $this->assertSame('lunas', $order->payment_status);
-        $this->assertSame('whatsapp', $order->source);
-        $this->assertEquals(70, $this->selada->fresh()->stock_kg);
     }
 
     public function test_bukti_hanya_bisa_dilihat_setelah_login(): void

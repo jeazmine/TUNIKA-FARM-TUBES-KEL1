@@ -56,7 +56,6 @@ class ResetTransaksiTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame($tables, ProductionTable::count());
         $this->assertSame($harvests, Harvest::count());
-        $this->assertDatabaseCount('areas', 8);
         $this->assertEquals(100, Product::where('name', 'like', 'Selada%')->value('stock_kg'));
         $this->assertEquals(40, Product::where('name', 'Pakcoy')->value('stock_kg'));
         $this->assertGreaterThanOrEqual(0, $waCustomers);

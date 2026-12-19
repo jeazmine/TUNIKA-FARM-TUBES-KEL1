@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Bersihkan data transaksi hasil uji coba sebelum aplikasi dipakai sungguhan.
- * Pengguna, produk, area, dan meja produksi tidak disentuh.
+ * Pengguna, produk dan meja produksi tidak disentuh.
  */
 class ResetTransaksi extends Command
 {
@@ -56,7 +56,7 @@ class ResetTransaksi extends Command
 
         $this->info('Data yang akan dihapus:');
         $this->table(['Data', 'Jumlah baris/file'], $rows);
-        $this->line("Stok diatur ulang: selada {$stokSelada} kg, pakcoy {$stokPakcoy} kg. Pengguna, produk, area, dan meja produksi tetap.");
+        $this->line("Stok diatur ulang: selada {$stokSelada} kg, pakcoy {$stokPakcoy} kg. Pengguna, produk dan meja produksi tetap.");
 
         if (! $this->confirm('Yakin hapus semua data pesanan dan pengeluaran? (yes/no)', false)) {
             $this->warn('Dibatalkan. Tidak ada data yang diubah.');

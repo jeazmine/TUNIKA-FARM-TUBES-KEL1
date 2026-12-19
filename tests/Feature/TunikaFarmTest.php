@@ -26,15 +26,16 @@ class TunikaFarmTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Selada Keriting Hijau');
     }
 
-    public function test_pembeli_bisa_memesan_tanpa_login(): void
+    public function test_pembeli_login_bisa_memesan(): void
     {
         $selada = Product::where('name', 'Selada Keriting Hijau')->first();
 
         \Illuminate\Support\Facades\Storage::fake('local');
-        $this->post('/pesan', [
-            'name' => 'Warung Uji',
-            'whatsapp' => '081299990001',
-            'area_id' => \App\Models\Area::where('district', 'Kecamatan Dekat 2')->value('id'), 'landmark' => 'Jl. Percobaan No. 1',
+        config(['tunika.farm' => ['lat' => '-6.8800625', 'lng' => '106.7757969']]);
+        \Illuminate\Support\Facades\Http::fake(['router.project-osrm.org/*' => \Illuminate\Support\Facades\Http::response(['code' => 'Ok', 'routes' => [['distance' => 5000]]])]);
+        $buyer = \App\Models\Customer::create(['name' => 'Warung Uji', 'whatsapp' => '081299990001', 'address' => 'x', 'password' => 'rahasia123']);
+        $this->actingAs($buyer, 'customer')->post('/pesan', [
+            'landmark' => 'Jl. Percobaan No. 1', 'lat' => '-6.8905', 'lng' => '106.7850',
             'delivery_date' => Order::deliveryDates()[0],
             'qty' => [$selada->id => 10],
         ])->assertRedirect(route('pay.create'));
