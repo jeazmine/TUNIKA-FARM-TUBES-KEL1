@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
-// untuk reset data uji coba, kalo pemilik mau pake sistem nya beneran
-
+/**
+ * Bersihkan data transaksi hasil uji coba sebelum aplikasi dipakai sungguhan.
+ * Pengguna, produk, area, dan meja produksi tidak disentuh.
+ */
 class ResetTransaksi extends Command
 {
     protected $signature = 'tunika:reset-transaksi
@@ -54,7 +56,7 @@ class ResetTransaksi extends Command
 
         $this->info('Data yang akan dihapus:');
         $this->table(['Data', 'Jumlah baris/file'], $rows);
-        $this->line("Stok diatur ulang: selada {$stokSelada} kg, pakcoy {$stokPakcoy} kg. Pengguna, produk dan meja produksi tetap.");
+        $this->line("Stok diatur ulang: selada {$stokSelada} kg, pakcoy {$stokPakcoy} kg. Pengguna, produk, area, dan meja produksi tetap.");
 
         if (! $this->confirm('Yakin hapus semua data pesanan dan pengeluaran? (yes/no)', false)) {
             $this->warn('Dibatalkan. Tidak ada data yang diubah.');

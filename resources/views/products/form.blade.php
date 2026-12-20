@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.page-head', ['title' => $product->exists ? 'Ubah produk' : 'Tambah produk'])
-<form method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}" class="card" novalidate style="max-width: 640px">
+<form method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}" class="card" enctype="multipart/form-data" novalidate style="max-width: 640px">
     @csrf
     @if ($product->exists) @method('PUT') @endif
     <div class="card-body d-flex flex-column gap-3">
@@ -11,6 +11,19 @@
             <label class="form-label" for="name">Nama sayur</label>
             <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $product->name) }}">
             @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+        </div>
+        <div>
+            <label class="form-label" for="image">Foto sayur</label>
+            @if ($product->image)
+                <div class="mb-2">
+                    <img src="{{ asset('storage/'.$product->image) }}" alt="Foto {{ $product->name }}"
+                         style="width: 180px; height: 130px; object-fit: cover; border-radius: 12px;">
+                </div>
+            @endif
+            <input class="form-control @error('image') is-invalid @enderror" type="file"
+                   id="image" name="image" accept=".jpg,.jpeg,.png,.webp">
+            <div class="form-text">Format JPG, PNG, atau WEBP. Maksimal 4 MB. Kosongkan jika tidak ingin mengganti foto.</div>
+            @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
         <div class="row g-3">
             <div class="col-sm-6">

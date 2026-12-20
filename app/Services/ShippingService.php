@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Area;
+
 /** Aturan ongkir untuk website dan pesanan staf. */
 class ShippingService
 {
@@ -21,13 +23,28 @@ class ShippingService
     }
 
     /**
-     * Ongkir untuk satu titik koordinat.
-     * $straightLineOnly = true melewati OSRM (dipakai seeder).
+     * Metode lama untuk pesanan staf berbasis kecamatan.
      */
-    public function quoteForPoint(float $lat, float $lng, bool $straightLineOnly = false): array
+    public function quote(Area $area, ?float $lat = null, ?float $lng = null): array
+    {
+        if ($lat === null || $lng === null) {
+            $lat = $lng = null;
+        }
+
+        ['km' => $km, 'source' => $source] =
+            $this->distance->distanceKm($lat, $lng, $area);
+
+        return $this->makeQuote($km, $source, $lat, $lng);
+    }
+
+    /**
+     * Metode baru untuk pelanggan website.
+     * Titik koordinat wajib diisi.
+     */
+    public function quoteForPoint(float $lat, float $lng): array
     {
         ['km' => $km, 'source' => $source] =
-            $this->distance->distanceForPoint($lat, $lng, $straightLineOnly);
+            $this->distance->distanceForPoint($lat, $lng);
 
         return $this->makeQuote($km, $source, $lat, $lng);
     }
@@ -67,9 +84,7 @@ class ShippingService
         return match ($source) {
             'osm' => 'rute jalan OpenStreetMap',
             'estimasi_garis_lurus' => 'estimasi garis lurus (OSRM tidak tersedia)',
-            // Pesanan lama sebelum sistem koordinat.
-            'kecamatan' => 'perkiraan jarak kecamatan',
-            default => 'jarak tidak diketahui',
+            default => 'perkiraan jarak kecamatan',
         };
     }
 }

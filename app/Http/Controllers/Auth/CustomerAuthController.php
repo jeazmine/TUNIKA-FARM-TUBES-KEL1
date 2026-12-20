@@ -32,18 +32,12 @@ class CustomerAuthController extends Controller
                 'regex:/^08\d{8,11}$/',
                 'unique:customers,whatsapp',
             ],
-            'address' => ['required', 'string', 'min:5', 'max:255'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
             'whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
             'whatsapp.unique' => 'Nomor WhatsApp sudah terdaftar.',
-            'address.required' => 'Alamat wajib diisi.',
-            'latitude.required' => 'Tentukan titik lokasi pengiriman pada peta.',
-            'longitude.required' => 'Tentukan titik lokasi pengiriman pada peta.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
@@ -52,9 +46,6 @@ class CustomerAuthController extends Controller
         $customer = Customer::create([
             'name' => $validated['name'],
             'whatsapp' => $validated['whatsapp'],
-            'address' => $validated['address'],
-            'latitude' => $validated['latitude'],
-            'longitude' => $validated['longitude'],
             'password' => $validated['password'],
         ]);
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Authenticatable
@@ -15,6 +16,7 @@ class Customer extends Authenticatable
     'name',
     'whatsapp',
     'address',
+    'area_id',
     'latitude',
     'longitude',
     'password',
@@ -32,6 +34,10 @@ class Customer extends Authenticatable
         ];
     }
 
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
 
     public function orders(): HasMany
     {

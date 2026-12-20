@@ -12,8 +12,14 @@
         <div class="row g-0">
             <div class="col-md-5">
                 <div class="product-visual h-100 d-flex align-items-center justify-content-center"
-                     style="min-height: 300px;">
-                    @include('partials.leaf', ['size' => 96, 'color' => '#1F5A37'])
+                     style="min-height: 300px; overflow: hidden;">
+                    @if ($product->image)
+                        <img src="{{ asset('storage/'.$product->image) }}"
+                             alt="Foto {{ $product->name }}"
+                             style="width: 100%; height: 100%; min-height: 300px; object-fit: cover;">
+                    @else
+                        @include('partials.leaf', ['size' => 96, 'color' => '#1F5A37'])
+                    @endif
                 </div>
             </div>
 

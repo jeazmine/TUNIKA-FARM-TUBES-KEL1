@@ -6,8 +6,10 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-//memastikan halaman khusus pemilik 
-// (Laporan Keuangan, Produk & Harga, Kelola Pengguna) hanya bisa dibuka pemilik
+/**
+ * Membatasi halaman berdasarkan peran pengguna.
+ * Contoh pemakaian di routes: ->middleware('role:pemilik')
+ */
 class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response

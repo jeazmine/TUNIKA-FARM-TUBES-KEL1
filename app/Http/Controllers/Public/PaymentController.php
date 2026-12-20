@@ -64,6 +64,7 @@ class PaymentController extends Controller
 
         return view('public.pay', [
             'pending' => $pending,
+            'area' => null,
             'lines' => $lines,
             'subtotal' => $subtotal,
             'shipping' => $pending['shipping'],

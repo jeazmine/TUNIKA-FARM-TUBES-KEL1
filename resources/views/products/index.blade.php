@@ -9,11 +9,19 @@
 ])
 <div class="card"><div class="card-body">
     <div class="table-responsive">
-        <table class="table align-middle" style="min-width: 700px">
-            <thead><tr><th>Nama</th><th class="text-end">Harga/kg</th><th class="text-end">Stok</th><th class="text-end">Stok minimum</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+        <table class="table align-middle" style="min-width: 780px">
+            <thead><tr><th>Foto</th><th>Nama</th><th class="text-end">Harga/kg</th><th class="text-end">Stok</th><th class="text-end">Stok minimum</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
             <tbody>
                 @foreach ($products as $p)
                     <tr>
+                        <td>
+                            @if ($p->image)
+                                <img src="{{ asset('storage/'.$p->image) }}" alt="Foto {{ $p->name }}"
+                                     style="width: 64px; height: 52px; object-fit: cover; border-radius: 9px;">
+                            @else
+                                <span class="text-muted small">Belum ada</span>
+                            @endif
+                        </td>
                         <td class="fw-bold">{{ $p->name }}</td><td class="text-end">{{ rupiah($p->price_per_kg) }}</td>
                         <td class="text-end">{{ fmt_kg($p->stock_kg) }} @if($p->isLow())<span class="badge text-bg-warning">Menipis</span>@endif</td>
                         <td class="text-end">{{ fmt_kg($p->min_stock_kg) }}</td>

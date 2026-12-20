@@ -10,7 +10,7 @@ class Product extends Model
     /** Rata-rata hasil panen satu meja (kg), dari wawancara pemilik. */
     public const KG_PER_TABLE = ProductionTable::ESTIMASI_KG_PER_MEJA;
 
-    protected $fillable = ['name', 'price_per_kg', 'stock_kg', 'min_stock_kg', 'is_active'];
+    protected $fillable = ['name', 'price_per_kg', 'stock_kg', 'min_stock_kg', 'is_active', 'image'];
 
     protected function casts(): array
     {

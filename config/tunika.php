@@ -12,7 +12,7 @@ return [
         'maks_km' => (float) env('JARAK_MAKS_KM', 40),
     ],
 
-    // Koordinat kebun. Wajib diisi agar jarak bisa dihitung.
+    // Koordinat kebun. Selama kosong, jarak diambil dari tabel areas (kecamatan).
     'farm' => [
         'lat' => env('FARM_LAT'),
         'lng' => env('FARM_LNG'),

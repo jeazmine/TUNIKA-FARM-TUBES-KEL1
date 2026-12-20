@@ -160,11 +160,17 @@
                                     <span class="card h-100 overflow-hidden">
 
                                         <span class="product-visual {{ $loop->even ? 'alt' : '' }}">
-
-                                            @include('partials.leaf', [
-                                                'size' => 56,
-                                                'color' => '#1F5A37'
-                                            ])
+                                            @if ($product->image)
+                                                <img src="{{ asset('storage/'.$product->image) }}"
+                                                     alt="Foto {{ $product->name }}"
+                                                     loading="lazy"
+                                                     style="width: 100%; height: 100%; min-height: 180px; object-fit: cover;">
+                                            @else
+                                                @include('partials.leaf', [
+                                                    'size' => 56,
+                                                    'color' => '#1F5A37'
+                                                ])
+                                            @endif
 
                                             @if ($product->stock_kg > 0)
                                                 <span class="badge text-bg-light text-success">
@@ -445,7 +451,7 @@
                                 <div>
                                     <dt>Jarak</dt>
                                     <dd id="summaryDistance">
-                                        Tandai lokasi di peta dulu
+                                        Pilih kecamatan dulu
                                     </dd>
                                 </div>
 
@@ -505,10 +511,17 @@
                         <a href="{{ route('products.public.show', $product) }}"
                            class="card h-100 overflow-hidden text-decoration-none text-reset product-catalog-card">
                             <div class="product-visual">
-                                @include('partials.leaf', [
-                                    'size' => 56,
-                                    'color' => '#1F5A37'
-                                ])
+                                @if ($product->image)
+                                    <img src="{{ asset('storage/'.$product->image) }}"
+                                         alt="Foto {{ $product->name }}"
+                                         loading="lazy"
+                                         style="width: 100%; height: 100%; min-height: 180px; object-fit: cover; display: block;">
+                                @else
+                                    @include('partials.leaf', [
+                                        'size' => 56,
+                                        'color' => '#1F5A37'
+                                    ])
+                                @endif
 
                                 @if ($product->stock_kg > 0)
                                     <span class="badge text-bg-light text-success">
