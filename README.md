@@ -105,7 +105,7 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 
 ## Sepuluh fitur wajib
 
-| No | Fitur | Di mana |
+| No | Fitur | Letaknya |
 |---|---|---|
 | 01 | Login dan manajemen sesi | `Auth/LoginController`, middleware `auth` dan `guest`, logout + regenerasi sesi |
 | 02 | Dua peran dengan hak akses berbeda | Kolom `users.role`, `RoleMiddleware`, menu sidebar berbeda |
@@ -150,7 +150,7 @@ Untuk database yang sudah berisi data, cukup jalankan `php artisan migrate` (tan
 Untuk QRIS, taruh gambarnya di `storage/app/public/`, dan isi `PAYMENT_QRIS_IMAGE` dengan nama filenya.
 Koordinat kebun sudah terisi di `.env.example`. Ganti `OSM_USER_AGENT` dengan email kontak pemilik (lihat bagian Ongkir).
 
-### Akun demo
+### Akun Admin
 
 | Peran | Email | Kata sandi |
 |---|---|---|
@@ -160,7 +160,7 @@ Koordinat kebun sudah terisi di `.env.example`. Ganti `OSM_USER_AGENT` dengan em
 > Nama pelanggan, harga, dan angka transaksi di seeder adalah **data contoh**.
 > Ganti dengan data asli Tunika Farm sebelum dipakai.
 
-### Perintah lain
+### Perintah untuk mereset data jika mau di pakai beneran
 
 ```bash
 php artisan test                                  # tes otomatis (SQLite di memori)
