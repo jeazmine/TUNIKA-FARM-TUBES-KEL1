@@ -16,9 +16,9 @@ Dari wawancara dengan pemilik:
 
 | Aktor | Kebutuhan utama | Hak akses |
 |---|---|---|
-| **Pemilik** | Melihat laporan penjualan, laba, dan stok | Semua halaman staf, ditambah laporan + export, produk & harga, area pengiriman, pengguna, tambah/nonaktifkan meja, ubah/hapus pengeluaran, hapus pelanggan |
+| **Pemilik** | Melihat laporan penjualan, laba, dan stok | Semua halaman staf, ditambah laporan + export, produk & harga, pengguna, tambah/nonaktifkan meja, ubah/hapus pengeluaran, hapus pelanggan |
 | **Staf** | Mengurus pesanan, panen, dan pengeluaran harian | Pesanan, jadwal kirim, meja produksi, input panen, pengeluaran (lihat dan tambah), pelanggan (lihat, tambah, ubah) |
-| **Pembeli** (tanpa login) | Memesan sayur dan memantau pesanan | Katalog, form pesan, halaman bayar, struk, link status, cek pesanan, lupa kode |
+| **Pembeli** (akun pelanggan) | Memesan sayur dan memantau pesanan | Katalog (tamu boleh melihat), daftar dan login, form pesan, halaman bayar, struk, Pesanan Saya, link status pesanan sendiri |
 
 Pemilik dan staf wajib login. Staf yang membuka halaman pemilik mendapat halaman **Akses ditolak (403)**,
 dibatasi middleware `role:pemilik` (`app/Http/Middleware/RoleMiddleware.php`).
@@ -62,21 +62,21 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 | `ONGKIR_PER_KM` | 2000 | tarif per km |
 | `ONGKIR_MINIMAL` | 10000 | ongkir paling murah |
 | `JARAK_MAKS_KM` | 40 | lebih jauh dari ini, pesanan ditolak |
-| `FARM_LAT`, `FARM_LNG` | `-6.8800625`, `106.7757969` (di `.env.example`) | koordinat kebun; jika kosong, jarak peta tidak dipakai |
-| `OSM_USER_AGENT` | `TunikaFarm/1.0` | nama aplikasi + email kontak pemilik, diwajibkan Nominatim |
+| `FARM_LAT`, `FARM_LNG` | `-6.8800625`, `106.7757969` (di `.env.example`) | koordinat kebun; wajib diisi agar jarak bisa dihitung |
+| `OSM_USER_AGENT` | `TunikaFarm/1.0` | nama aplikasi + email kontak pemilik, dikirim ke layanan OSM/Photon saat mencari alamat |
 
 **Sumber jarak**
 
 | Sumber | Kapan dipakai |
 |---|---|
 | `osm`: jarak jalan dari OSRM | pembeli menandai titik di peta, koordinat kebun sudah diisi, dan OSRM bisa dihubungi |
-| `kecamatan`: `areas.distance_km` | tanpa titik peta, koordinat kebun kosong, OSRM gagal atau lebih dari 5 detik, atau tidak ada internet |
+| `estimasi_garis_lurus`: rumus Haversine | OSRM gagal atau lebih dari 5 detik, atau tidak ada internet |
 
-- Layanan OpenStreetMap (peta, pencarian alamat Nominatim, rute OSRM) **butuh internet**, tanpa API key. Aplikasi **tetap jalan offline**: ongkir memakai jarak kecamatan dan form tetap bisa dikirim.
-- Semua panggilan ke Nominatim dan OSRM dilakukan server Laravel (`GeocodingService`, `DistanceService`). Browser pembeli hanya memuat gambar peta dari `tile.openstreetmap.org`.
-- Pencarian alamat hanya berjalan saat tombol **Cari** ditekan. Hasil pencarian disimpan di cache 7 hari, jarak rute 1 hari.
+- Layanan OpenStreetMap (peta, pencarian alamat Photon, rute OSRM) **butuh internet**, tanpa API key. Aplikasi **tetap jalan offline**: ongkir memakai estimasi garis lurus dan form tetap bisa dikirim.
+- Semua panggilan ke Photon dan OSRM dilakukan server Laravel (`GeocodingService`, `DistanceService`). Browser pembeli hanya memuat gambar peta dari `tile.openstreetmap.org`.
+- Pencarian alamat hanya berjalan saat tombol **Cari** ditekan. Hasil pencarian disimpan di cache 12 jam, jarak rute 1 hari.
 - Ongkir dihitung server saat pembeli menekan "Pesan dan lanjut bayar", lalu dikunci sampai bukti diunggah supaya nominal transfer tidak berubah.
-- Server publik OSRM dan Nominatim adalah layanan gratis tanpa jaminan, dengan batas pemakaian wajar.
+- Server publik OSRM dan Photon adalah layanan gratis tanpa jaminan, dengan batas pemakaian wajar.
 
 ## Meja produksi
 
@@ -98,11 +98,10 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 
 ## Fitur pembeli
 
-- Titik antar di peta (opsional): cari alamat, geser penanda, atau pakai lokasi saya. Ringkasan menampilkan subtotal, jarak, ongkir, dan total.
+- Titik antar di peta (wajib): cari alamat, geser penanda, atau pakai lokasi saya. Ringkasan menampilkan subtotal, jarak, ongkir, dan total.
 - Form pesan bertahap (pelanggan login dulu), lalu halaman bayar (rekening atau QRIS) untuk unggah bukti (JPG, PNG, atau PDF, maksimal 2 MB).
 - **Struk pesanan** dengan tombol salin kode dan **unduh PNG**.
 - **Pesanan Saya** (`/pesanan-saya`): daftar pesanan pelanggan yang login, dengan filter status. Kartu pesanan membuka **link status** (`/pesanan/{token}`) yang hanya bisa dibuka pemiliknya. Di sana pembeli juga mengunggah ulang bukti yang ditolak.
-- **Notifikasi WhatsApp**: staf menekan tombol "Kabari pelanggan via WA", yang membuka WhatsApp dengan pesan siap kirim. Pesan tidak terkirim otomatis. Teksnya ada di `config/tunika.php`.
 
 ## Sepuluh fitur wajib
 
@@ -110,7 +109,7 @@ ongkir = max(ONGKIR_MINIMAL, ceil(jarak_km) x ONGKIR_PER_KM), dibulatkan ke atas
 |---|---|---|
 | 01 | Login dan manajemen sesi | `Auth/LoginController`, middleware `auth` dan `guest`, logout + regenerasi sesi |
 | 02 | Dua peran dengan hak akses berbeda | Kolom `users.role`, `RoleMiddleware`, menu sidebar berbeda |
-| 03 | CRUD minimal 3 data master | Produk, Pelanggan, Area pengiriman, Pengguna, Pengeluaran |
+| 03 | CRUD minimal 3 data master | Produk, Pelanggan, Pengguna, Pengeluaran |
 | 04 | Satu alur transaksi inti + status | Pesanan: menunggu verifikasi → diproses → dikirim → selesai (atau ditolak / dibatalkan) |
 | 05 | Perhitungan otomatis | Ongkir dari jarak, total pesanan, stok ditahan dan dikembalikan, stok bertambah saat panen, status meja dari umur tanaman, laba = pemasukan − pengeluaran |
 | 06 | Laporan + export CSV/PDF | `ReportController` (CSV dengan `fputcsv`, PDF dengan `barryvdh/laravel-dompdf`) |
@@ -149,7 +148,6 @@ Untuk database yang sudah berisi data, cukup jalankan `php artisan migrate` (tan
 
 `.env.example` berisi rekening **contoh** supaya alur bayar bisa langsung dicoba. Ganti `PAYMENT_BANK_NAME`, `PAYMENT_ACCOUNT_NUMBER`, dan `PAYMENT_ACCOUNT_HOLDER` di `.env` dengan rekening asli sebelum dipakai.
 Untuk QRIS, taruh gambarnya di `storage/app/public/`, dan isi `PAYMENT_QRIS_IMAGE` dengan nama filenya.
-Link status di pesan WhatsApp memakai `APP_URL`.
 Koordinat kebun sudah terisi di `.env.example`. Ganti `OSM_USER_AGENT` dengan email kontak pemilik (lihat bagian Ongkir).
 
 ### Akun demo
@@ -159,15 +157,14 @@ Koordinat kebun sudah terisi di `.env.example`. Ganti `OSM_USER_AGENT` dengan em
 | Pemilik | pemilik@tunika.id | pemilik123 |
 | Staf | staf@tunika.id | staf123 |
 
-> Nama pelanggan, harga, area, dan angka transaksi di seeder adalah **data contoh**.
-> Ganti dengan data asli Tunika Farm sebelum dipakai (area lewat menu Area Pengiriman).
+> Nama pelanggan, harga, dan angka transaksi di seeder adalah **data contoh**.
+> Ganti dengan data asli Tunika Farm sebelum dipakai.
 
 ### Perintah lain
 
 ```bash
 php artisan test                                  # tes otomatis (SQLite di memori)
 php artisan db:seed --class=ProductionTableSeeder # perbarui data demo meja (menimpa tanggal tanam)
-php artisan db:seed --class=AreaSeeder            # isi area contoh
 php artisan tunika:reset-transaksi                # hapus pesanan dan pengeluaran uji coba (minta konfirmasi)
 ```
 
@@ -180,7 +177,6 @@ erDiagram
     users ||--o{ harvests : mencatat
     users ||--o{ expenses : mencatat
     users ||--o{ activity_logs : melakukan
-    areas ||--o{ customers : tempat_kirim
     customers ||--o{ orders : memesan
     orders ||--|{ order_items : berisi
     products ||--o{ order_items : dipesan
@@ -193,15 +189,12 @@ erDiagram
         string email UK
         string password
         enum role "pemilik | staf" }
-    areas { bigint id PK
-        string city
-        string district
-        decimal distance_km }
     customers { bigint id PK
         string name
         string whatsapp UK
         text address
-        bigint area_id FK }
+        decimal latitude
+        decimal longitude }
     products { bigint id PK
         string name UK
         int price_per_kg
@@ -236,7 +229,7 @@ erDiagram
         bigint subtotal
         bigint shipping_fee
         decimal shipping_distance_km
-        string distance_source "osm | kecamatan"
+        string distance_source "osm | estimasi_garis_lurus"
         decimal dest_lat
         decimal dest_lng
         bigint total "subtotal + ongkir"
@@ -270,7 +263,7 @@ app/
     Public/LocationController.php     cari alamat + pratinjau ongkir (JSON)
     Public/PaymentController.php      halaman bayar, unggah bukti, struk
     Public/OrderStatusController.php  link status unik + unggah ulang bukti
-    Public/TrackOrderController.php   cek pesanan + lupa kode
+    Public/CustomerOrderController.php daftar Pesanan Saya
     Auth/LoginController.php          login / logout
     DashboardController.php           dashboard pemilik & staf
     OrderController.php               daftar, detail, verifikasi, tolak, batalkan, status
@@ -281,20 +274,19 @@ app/
     CustomerController.php            pelanggan
     ReportController.php              laporan + CSV + PDF (pemilik)
     ProductController.php             produk (pemilik)
-    AreaController.php                area pengiriman (pemilik)
     UserController.php                pengguna (pemilik)
   Http/Middleware/RoleMiddleware.php  pembatasan per peran
   Services/ShippingService.php        rumus ongkir dan batas jarak
-  Services/DistanceService.php        jarak OSRM + cadangan kecamatan
-  Services/GeocodingService.php       pencarian alamat Nominatim
+  Services/DistanceService.php        jarak OSRM + cadangan garis lurus
+  Services/GeocodingService.php       pencarian alamat Photon
   Services/OrderService.php           logika pesanan & stok (dipakai pembeli dan staf)
   Models/                             Eloquent model + relasi
   Console/Commands/ResetTransaksi.php command reset data uji coba
   helpers.php                         rupiah(), fmt_kg(), tgl()
-config/tunika.php                     ongkir, koordinat kebun, template WhatsApp
+config/tunika.php                     ongkir, koordinat kebun
 config/payment.php                    tujuan transfer
 database/migrations/                  struktur tabel
-database/seeders/                     data awal, akun demo, area, meja
+database/seeders/                     data awal, akun demo, meja
 resources/views/                      tampilan Blade
 routes/web.php                        semua route
 lang/id/validation.php                pesan validasi Bahasa Indonesia
@@ -302,20 +294,13 @@ lang/id/validation.php                pesan validasi Bahasa Indonesia
 
 ## Urutan demo (10 menit)
 
-1. Buka halaman pembeli, pesan selada 2 kg dan pakcoy 1 kg, pilih kecamatan, lalu tandai titik di peta.
-2. Coba isi form salah (nomor WA asal, jumlah 0,5 kg) untuk menunjukkan validasi.
-3. Unggah bukti transfer, tunjukkan struk, unduh PNG, buka link status.
-4. Login sebagai **staf**: verifikasi pembayaran, lalu tekan "Kabari pelanggan via WA".
-5. Ubah status ke Dikirim lalu Selesai.
-6. Buka Meja Produksi, pindah antara selada dan pakcoy, input panen dari meja siap panen, lihat stok bertambah.
-7. Coba buka `/admin/laporan` sebagai staf: Akses ditolak.
-8. Login sebagai **pemilik**: buka laporan, export CSV dan PDF.
-
-## Bahan latihan live code
-
-- **Ubah tarif ongkir** → `ONGKIR_PER_KM` di `.env`; rumusnya di `ShippingService::fee()`.
-- **Ubah jumlah minimal per sayur** → `OrderService::MIN_KG`.
-- **Ubah umur panen atau estimasi per meja** → `ProductionTable::UMUR_PANEN_HARI` / `ESTIMASI_KG_PER_MEJA`.
-- **Ubah urutan pesanan** → tambah opsi di `OrderController::index()`.
-- **Tambah kategori pengeluaran** → `Expense::CATEGORIES`.
-- **Ubah hari kirim** → `Order::deliveryDates()`.
+1. Buka katalog sebagai tamu: lihat foto, harga, dan stok sayur.
+2. Daftar akun pelanggan (nama, nomor WhatsApp, kata sandi), lalu masuk.
+3. Pesan selada 2 kg dan pakcoy 1 kg, tandai titik antar di peta, isi patokan, lihat ongkir terhitung otomatis.
+4. Coba isi salah (jumlah 0,5 kg, titik di luar jangkauan) untuk menunjukkan validasi.
+5. Unggah bukti transfer, tunjukkan struk, tekan Cetak pesanan.
+6. Buka Pesanan Saya: pesanan muncul dengan status Menunggu verifikasi.
+7. Login sebagai **staf**: verifikasi pembayaran, lalu ubah status ke Dikirim dan Selesai. Status di Pesanan Saya ikut berubah.
+8. Buka Meja Produksi, input panen dari meja siap panen, lihat stok bertambah di dashboard dan katalog.
+9. Coba buka `/admin/laporan` sebagai staf: akses ditolak.
+10. Login sebagai **pemilik**: buka laporan, export CSV dan PDF; upload foto produk di Produk & Harga.
