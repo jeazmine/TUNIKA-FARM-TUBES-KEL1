@@ -172,19 +172,22 @@ php artisan tunika:reset-transaksi                # hapus pesanan dan pengeluara
 
 ## API
 
-API baca-saja untuk pemilik dan staf. Autentikasinya memakai sesi login web (`/login`), jadi tidak ada token.
-Tamu dan akun pelanggan mendapat **401**. Daftar berisi 10 data per halaman (`?page=2`).
-Data yang tidak ditemukan menghasilkan **404** dalam bentuk JSON.
+API baca-saja. Produk bisa diakses publik; meja produksi, pelanggan, dan pesanan memerlukan sesi login staf/pemilik melalui `/login` (tanpa token). Endpoint terlindungi membalas **401** untuk tamu dan akun pelanggan, bukan redirect. Daftar berisi 10 data per halaman (`?page=2`).
+Data detail produk atau meja yang tidak ditemukan menghasilkan **404** dengan JSON `{"message":"Data tidak ditemukan"}`.
 
 | Endpoint | Isi |
 |---|---|
+| `GET /api/produk` | produk aktif: id, nama, harga/kg, stok kg, URL foto |
+| `GET /api/produk/{id}` | detail satu produk aktif |
+| `GET /api/meja` | nomor, sayur, status, tanggal tanam, perkiraan siap panen |
+| `GET /api/meja/{id}` | detail satu meja produksi aktif |
 | `GET /api/pelanggan` | id, nama, whatsapp, alamat, jumlah pesanan |
 | `GET /api/pelanggan/{id}` | satu pelanggan |
 | `GET /api/pesanan` | kode, pelanggan, tanggal kirim, status, status bayar, rincian sayur, subtotal, ongkir, jarak, total |
 | `GET /api/pesanan/{kode}` | satu pesanan, misalnya `/api/pesanan/TF-0001` |
 
-`GET /api/pesanan` menerima `?status=` (`menunggu_verifikasi`, `diproses`, `dikirim`, `selesai`, `ditolak`, `dibatalkan`)
-dan `?search=` (kode pesanan atau nama pelanggan). Keduanya bisa digabung.
+Daftar produk, meja, pelanggan, dan pesanan mendukung paginasi 10 data. `GET /api/produk`, `GET /api/meja`, dan `GET /api/pesanan` menerima `?search=`. Pencarian produk berdasarkan nama; meja berdasarkan nomor atau nama sayur; pesanan berdasarkan kode atau nama pelanggan.
+`GET /api/pesanan` juga menerima `?status=` (`menunggu_verifikasi`, `diproses`, `dikirim`, `selesai`, `ditolak`, `dibatalkan`); filter status dapat digabung dengan pencarian.
 Password pelanggan dan file bukti transfer tidak pernah disertakan.
 
 ## Struktur database

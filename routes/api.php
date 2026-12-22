@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\MejaController;
 use App\Http\Controllers\Api\PelangganController;
 use App\Http\Controllers\Api\PesananController;
+use App\Http\Controllers\Api\ProdukController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,13 +22,13 @@ Route::middleware(['web', 'auth'])->name('api.')->group(function () {
         ->missing(fn () => response()->json(['message' => 'Pesanan tidak ditemukan.'], 404));
 });
 // API produk (publik)
-Route::get('/produk', [\App\Http\Controllers\Api\ProdukController::class, 'index']);
-Route::get('/produk/{product}', [\App\Http\Controllers\Api\ProdukController::class, 'show'])
-    ->missing(fn () => response()->json(['message' => 'Produk tidak ditemukan.'], 404));
+Route::get('/produk', [ProdukController::class, 'index']);
+Route::get('/produk/{product}', [ProdukController::class, 'show'])
+    ->missing(fn () => response()->json(['message' => 'Data tidak ditemukan'], 404));
 
 // API meja (harus login)
 Route::middleware(['web', 'auth'])->group(function () {
-    Route::get('/meja', [\App\Http\Controllers\Api\MejaController::class, 'index']);
-    Route::get('/meja/{table}', [\App\Http\Controllers\Api\MejaController::class, 'show'])
-        ->missing(fn () => response()->json(['message' => 'Meja tidak ditemukan.'], 404));
+    Route::get('/meja', [MejaController::class, 'index']);
+    Route::get('/meja/{table}', [MejaController::class, 'show'])
+        ->missing(fn () => response()->json(['message' => 'Data tidak ditemukan'], 404));
 });
