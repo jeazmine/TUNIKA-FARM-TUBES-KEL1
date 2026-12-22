@@ -170,6 +170,23 @@ php artisan tunika:reset-transaksi                # hapus pesanan dan pengeluara
 
 `tunika:reset-transaksi` menerima `--dengan-panen`, `--stok-selada=`, dan `--stok-pakcoy=`.
 
+## API
+
+API baca-saja untuk pemilik dan staf. Autentikasinya memakai sesi login web (`/login`), jadi tidak ada token.
+Tamu dan akun pelanggan mendapat **401**. Daftar berisi 10 data per halaman (`?page=2`).
+Data yang tidak ditemukan menghasilkan **404** dalam bentuk JSON.
+
+| Endpoint | Isi |
+|---|---|
+| `GET /api/pelanggan` | id, nama, whatsapp, alamat, jumlah pesanan |
+| `GET /api/pelanggan/{id}` | satu pelanggan |
+| `GET /api/pesanan` | kode, pelanggan, tanggal kirim, status, status bayar, rincian sayur, subtotal, ongkir, jarak, total |
+| `GET /api/pesanan/{kode}` | satu pesanan, misalnya `/api/pesanan/TF-0001` |
+
+`GET /api/pesanan` menerima `?status=` (`menunggu_verifikasi`, `diproses`, `dikirim`, `selesai`, `ditolak`, `dibatalkan`)
+dan `?search=` (kode pesanan atau nama pelanggan). Keduanya bisa digabung.
+Password pelanggan dan file bukti transfer tidak pernah disertakan.
+
 ## Struktur database
 
 ```mermaid
