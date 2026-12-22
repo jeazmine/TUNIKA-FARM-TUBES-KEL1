@@ -86,6 +86,18 @@
         transform: translateY(-3px);
         box-shadow: 0 .75rem 1.5rem rgba(20, 50, 30, .12);
     }
+    /* Kotak foto bertinggi tetap supaya foto tidak menimpa nama sayur. */
+    .page-catalog .product-visual {
+        position: relative;
+        height: 220px;
+        overflow: hidden;
+    }
+    .page-catalog .product-visual img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 </style>
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 @endpush
@@ -104,7 +116,7 @@
     </h2>
 
     <p class="hero-order-note" {!! $rv(80) !!}>
-        Pilih sayur dulu, lalu isi alamat pengiriman.
+        Pilih sayur dulu, lalu tandai titik antar di peta.
         Pesan mulai 1 kg per sayur, ongkir mengikuti jarak alamatmu ke kebun.
         Harga sama untuk semua pembeli, pembayaran lewat transfer setelah memesan.
     </p>
@@ -163,8 +175,7 @@
                                             @if ($product->image)
                                                 <img src="{{ asset('storage/'.$product->image) }}"
                                                      alt="Foto {{ $product->name }}"
-                                                     loading="lazy"
-                                                     style="width: 100%; height: 100%; min-height: 180px; object-fit: cover;">
+                                                     loading="lazy">
                                             @else
                                                 @include('partials.leaf', [
                                                     'size' => 56,
@@ -507,15 +518,14 @@
 
             <div class="row g-3">
                 @forelse ($products as $product)
-                    <div class="col-md-6 col-lg-4">
+                    <div class="col-md-6">
                         <a href="{{ route('products.public.show', $product) }}"
                            class="card h-100 overflow-hidden text-decoration-none text-reset product-catalog-card">
                             <div class="product-visual">
                                 @if ($product->image)
                                     <img src="{{ asset('storage/'.$product->image) }}"
                                          alt="Foto {{ $product->name }}"
-                                         loading="lazy"
-                                         style="width: 100%; height: 100%; min-height: 180px; object-fit: cover; display: block;">
+                                         loading="lazy">
                                 @else
                                     @include('partials.leaf', [
                                         'size' => 56,
