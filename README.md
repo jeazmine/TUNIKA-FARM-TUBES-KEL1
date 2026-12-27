@@ -190,6 +190,16 @@ Daftar produk, meja, pelanggan, dan pesanan mendukung paginasi 10 data. `GET /ap
 `GET /api/pesanan` juga menerima `?status=` (`menunggu_verifikasi`, `diproses`, `dikirim`, `selesai`, `ditolak`, `dibatalkan`); filter status dapat digabung dengan pencarian.
 Password pelanggan dan file bukti transfer tidak pernah disertakan.
 
+## Komplain dan retur
+
+Pembeli membuka **Pesanan Saya**, memilih pesanan, lalu **Ajukan komplain** (paling lambat 3 hari setelah tanggal kirim,
+atur dengan `KOMPLAIN_HARI`). Staf menanganinya di menu **Komplain & Retur**:
+
+`diajukan` → `diproses` (kirim ulang atau uang kembali) → `selesai`, atau `diajukan` → `ditolak` (wajib ada alasan).
+
+Kirim ulang mengurangi stok. Uang kembali dicatat sebagai pengeluaran "Refund komplain" saat komplain selesai.
+Setelah memperbarui kode, jalankan `php artisan migrate`.
+
 ## Struktur database
 
 ```mermaid

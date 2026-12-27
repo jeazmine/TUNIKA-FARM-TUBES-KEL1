@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\ActivityLog;
-use App\Models\Area;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\Harvest;
@@ -24,17 +23,13 @@ class DatabaseSeeder extends Seeder
         $selada = Product::create(['name' => 'Selada Keriting Hijau', 'price_per_kg' => 25000, 'stock_kg' => 150, 'min_stock_kg' => 30]);
         $pakcoy = Product::create(['name' => 'Pakcoy', 'price_per_kg' => 22000, 'stock_kg' => 60, 'min_stock_kg' => 30]);
 
-        // Area contoh dulu, supaya setiap pelanggan contoh punya area.
-        $this->call(AreaSeeder::class);
-        $areas = Area::orderBy('id')->get();
-
         $customers = collect([
             ['Resto Sari Rasa', 'Resto', '081234567801', 'Jl. Merdeka No. 12'],
             ['CV Hijau Segar', 'Supplier', '081234567802', 'Pasar Induk Blok C-4'],
             ['Pak Dedi', 'Broker', '081234567803', 'Jl. Kenanga No. 7'],
             ['Kedai Daun', 'Resto', '081234567804', 'Jl. Sudirman No. 45'],
             ['Toko Sayur Bu Ani', 'Supplier', '081234567805', 'Jl. Melati No. 3'],
-        ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'whatsapp' => $c[2], 'address' => $c[3], 'area_id' => $areas[$i % $areas->count()]->id]));
+        ])->map(fn ($c, $i) => Customer::create(['name' => $c[0], 'whatsapp' => $c[2], 'address' => $c[3]]));
 
         // 20 meja produksi: 14 selada, 6 pakcoy
         $this->call(ProductionTableSeeder::class);
@@ -113,7 +108,8 @@ class DatabaseSeeder extends Seeder
             $order->items()->create(['product_id' => $product->id, 'qty_kg' => $qty, 'price_per_kg' => $product->price_per_kg, 'subtotal' => $subtotal]);
             $total += $subtotal;
         }
-        $km = (float) $customer->area->distance_km;
+        // Jarak contoh: sistem area sudah dihapus, ongkir dihitung dari kilometer.
+        $km = (float) [4, 7, 10, 12, 15][$customer->id % 5];
         $fee = ShippingService::fee($km);
         $order->update(['subtotal' => $total, 'shipping_fee' => $fee, 'shipping_distance_km' => $km, 'total' => $total + $fee, 'created_at' => \Illuminate\Support\Carbon::parse($date)->subDays(2)]);
     }

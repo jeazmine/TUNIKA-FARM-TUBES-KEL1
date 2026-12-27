@@ -6,6 +6,9 @@ return [
     | Ongkir = max(minimal, ceil(jarak_km) x per_km), dibulatkan ke atas ke Rp 1.000.
     | Lebih jauh dari maks_km, pesanan ditolak.
     */
+    // Batas pengajuan komplain, dihitung dari tanggal kirim (sayur segar cepat rusak).
+    'komplain_hari' => (int) env('KOMPLAIN_HARI', 3),
+
     'ongkir' => [
         'per_km' => (int) env('ONGKIR_PER_KM', 2000),
         'minimal' => (int) env('ONGKIR_MINIMAL', 10000),

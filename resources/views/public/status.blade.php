@@ -28,6 +28,8 @@
         @endif
 
         @include('public._order-card', ['order' => $order, 'public' => true])
+        @include('public._complaints')
+
         <div><a class="btn btn-outline-secondary" href="{{ route('catalog') }}">Pesan lagi</a></div>
     </div>
 </div>

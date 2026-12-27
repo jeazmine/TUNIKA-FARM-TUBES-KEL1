@@ -1,9 +1,11 @@
 @php
     $user = auth()->user();
     $newOrders = \App\Models\Order::awaitingVerification()->count();
+    $newComplaints = \App\Models\Complaint::where('status', 'diajukan')->count();
     $menu = [
     ['dashboard', 'Dashboard', 'dashboard', 'dashboard', 'Utama'],
     ['orders.index', 'Pesanan', 'orders.*', 'cart', null],
+    ['complaints.index', 'Komplain & Retur', 'complaints.*', 'truck', null],
     ['schedule.index', 'Jadwal Kirim', 'schedule.*', 'truck', null],
     ['tables.index', 'Meja Produksi', 'tables.*', 'sprout', 'Operasional'],
     ['harvests.index', 'Input Panen', 'harvests.*', 'wheat', null],
@@ -36,6 +38,9 @@ $ownerMenu = [
                 <span class="nav-item-label"><span class="nav-icon" aria-hidden="true"><x-icon :name="$icon" /></span>{{ $label }}</span>
                 @if ($route === 'orders.index' && $newOrders)
                     <span class="badge badge-lime rounded-pill">{{ $newOrders }}</span>
+                @endif
+                @if ($route === 'complaints.index' && $newComplaints)
+                    <span class="badge badge-lime rounded-pill">{{ $newComplaints }}</span>
                 @endif
             </a>
         @endforeach

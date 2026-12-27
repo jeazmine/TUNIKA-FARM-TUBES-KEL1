@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\Public\ComplaintController as BuyerComplaintController;
 use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -131,6 +133,13 @@ Route::middleware('auth:customer')->group(function () {
     Route::post('/keluar', [CustomerAuthController::class, 'logout'])
         ->name('customer.logout');
 
+    // Komplain dan retur dari pembeli.
+    Route::get('/pesanan/{token}/komplain', [BuyerComplaintController::class, 'create'])->name('complaint.create');
+    Route::post('/pesanan/{token}/komplain', [BuyerComplaintController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('complaint.store');
+    Route::get('/komplain/{complaint}/foto', [BuyerComplaintController::class, 'photo'])->name('complaint.photo');
+
     // Pelanggan wajib login sebelum memesan.
     Route::post('/pesan', [CatalogController::class, 'store'])
         ->middleware('throttle:public-order')
@@ -165,6 +174,14 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::patch('/pesanan/{order}/pembayaran', [OrderController::class, 'verifyPayment'])->name('orders.payment.verify');
     Route::patch('/pesanan/{order}/pembayaran/tolak', [OrderController::class, 'rejectPayment'])->name('orders.payment.reject');
     Route::patch('/pesanan/{order}/batal', [OrderController::class, 'cancel'])->name('orders.cancel');
+
+    // Komplain dan retur
+    Route::get('/komplain', [ComplaintController::class, 'index'])->name('complaints.index');
+    Route::get('/komplain/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
+    Route::get('/komplain/{complaint}/foto', [ComplaintController::class, 'photo'])->name('complaints.photo');
+    Route::patch('/komplain/{complaint}/proses', [ComplaintController::class, 'process'])->name('complaints.process');
+    Route::patch('/komplain/{complaint}/selesai', [ComplaintController::class, 'finish'])->name('complaints.finish');
+    Route::patch('/komplain/{complaint}/tolak', [ComplaintController::class, 'reject'])->name('complaints.reject');
 
     // Jadwal pengiriman
     Route::get('/jadwal-kirim', [DeliveryScheduleController::class, 'index'])

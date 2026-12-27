@@ -15,7 +15,7 @@ class CustomerOrderController extends Controller
         $filter = $request->query('status', 'semua');
 
         $orders = Auth::guard('customer')->user()->orders()
-            ->with('items.product')
+            ->with('items.product', 'complaints')
             ->when($filter === 'aktif', fn ($q) => $q->whereIn('status', Order::OPEN))
             ->when($filter === 'selesai', fn ($q) => $q->where('status', 'selesai'))
             ->when($filter === 'ditolak', fn ($q) => $q->whereIn('status', ['ditolak', 'dibatalkan']))

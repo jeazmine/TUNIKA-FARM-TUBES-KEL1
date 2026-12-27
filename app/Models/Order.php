@@ -93,6 +93,32 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function complaints(): HasMany
+    {
+        return $this->hasMany(Complaint::class)->latest('id');
+    }
+
+    /** Alasan komplain tidak bisa diajukan, atau null jika boleh. */
+    public function complaintBlockReason(): ?string
+    {
+        $late = $this->status === 'diproses' && $this->delivery_date->lt(today());
+
+        if (! in_array($this->status, ['dikirim', 'selesai'], true) && ! $late) {
+            return 'Komplain bisa diajukan setelah pesanan dikirim atau lewat dari tanggal kirim.';
+        }
+
+        if ($this->complaints()->where('status', '!=', 'ditolak')->exists()) {
+            return 'Pesanan ini sudah punya komplain.';
+        }
+
+        $days = config('tunika.komplain_hari');
+        if ($this->status === 'selesai' && today()->gt($this->delivery_date->copy()->addDays($days))) {
+            return "Batas komplain {$days} hari setelah tanggal kirim sudah lewat.";
+        }
+
+        return null;
+    }
+
     public function scopeSold(Builder $q): Builder
     {
         return $q->whereIn('status', self::SOLD);

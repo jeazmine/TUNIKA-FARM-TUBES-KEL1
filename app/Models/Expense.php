@@ -9,7 +9,7 @@ class Expense extends Model
 {
     public const CATEGORIES = [
         'Bibit & Benih', 'Nutrisi', 'Media Tanam', 'Listrik & Air',
-        'Transportasi', 'Peralatan', 'Lainnya',
+        'Transportasi', 'Peralatan', 'Refund komplain', 'Lainnya',
     ];
 
     protected $fillable = ['spent_at', 'category', 'description', 'amount', 'user_id'];
