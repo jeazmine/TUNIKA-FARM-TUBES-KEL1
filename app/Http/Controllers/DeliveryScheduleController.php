@@ -7,7 +7,7 @@ use App\Models\Order;
 /** Pesanan yang belum selesai, dikelompokkan per hari kirim. */
 class DeliveryScheduleController extends Controller
 {
-    public function index(\\Illuminate\\Http\\Request $request)
+    public function index(\Illuminate\Http\Request $request)
     {
         $data = $request->validate([
             'tanggal' => ['nullable', 'date'],

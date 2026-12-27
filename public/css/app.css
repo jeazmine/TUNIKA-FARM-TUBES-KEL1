@@ -502,3 +502,9 @@ body { background: #f5f8f5; color: #17251d; }
     object-fit: contain;
     display: block;
 }
+/* Samakan tab, badge, dan info dengan warna Tunika Farm (ganti biru bawaan Bootstrap). */
+.nav-pills { --bs-nav-pills-link-active-bg: var(--tf-green); --bs-nav-link-color: var(--tf-green); --bs-nav-link-hover-color: var(--tf-green-dark); }
+.text-bg-info { background-color: var(--tf-green-soft) !important; color: var(--tf-green-dark) !important; }
+.text-bg-warning { background-color: var(--tf-sun-soft) !important; color: #6B4A00 !important; }
+.text-bg-success { background-color: var(--tf-deep) !important; }
+.alert-info { --bs-alert-bg: var(--tf-green-soft); --bs-alert-color: var(--tf-deep); --bs-alert-border-color: #CBE3CC; }
