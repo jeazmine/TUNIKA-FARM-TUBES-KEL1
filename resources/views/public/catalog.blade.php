@@ -386,22 +386,17 @@
                                             Tanggal kirim
                                         </label>
 
-                                        <select class="form-select @error('delivery_date') is-invalid @enderror"
-                                                id="delivery_date"
-                                                name="delivery_date">
+                                        <input type="date"
+                                               class="form-control @error('delivery_date') is-invalid @enderror"
+                                               id="delivery_date"
+                                               name="delivery_date"
+                                               value="{{ old('delivery_date') }}"
+                                               min="{{ today()->toDateString() }}"
+                                               required>
 
-                                            <option value="">
-                                                Pilih hari kirim…
-                                            </option>
-
-                                            @foreach ($deliveryDates as $date)
-                                                <option value="{{ $date }}"
-                                                        @selected(old('delivery_date') === $date)>
-                                                    {{ tgl($date, 'l, j F Y') }}
-                                                </option>
-                                            @endforeach
-
-                                        </select>
+                                        <div class="form-text">
+                                            Pengiriman tersedia setiap hari. Pilih tanggal yang kamu inginkan.
+                                        </div>
 
                                         @error('delivery_date')
                                             <div class="invalid-feedback">

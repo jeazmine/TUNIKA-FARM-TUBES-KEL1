@@ -166,18 +166,11 @@ class Order extends Model
         return 'TF-'.str_pad($last + 1, 4, '0', STR_PAD_LEFT);
     }
 
-    /** Hari kirim Tunika Farm: Senin, Rabu, Jumat. */
+    /** Daftar tanggal pengiriman tersedia setiap hari, dimulai besok. */
     public static function deliveryDates(int $count = 6): array
     {
-        $dates = [];
-        $d = today()->addDay();
-        while (count($dates) < $count) {
-            if (in_array($d->dayOfWeekIso, [1, 3, 5])) {
-                $dates[] = $d->toDateString();
-            }
-            $d = $d->addDay();
-        }
-
-        return $dates;
+        return collect(range(1, $count))
+            ->map(fn ($day) => today()->addDays($day)->toDateString())
+            ->all();
     }
 }

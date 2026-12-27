@@ -4,6 +4,21 @@
 @section('content')
 @include('partials.page-head', ['title' => 'Jadwal kirim', 'sub' => 'Pesanan yang belum selesai, dikelompokkan per hari kirim'])
 
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label for="tanggal" class="form-label">Pilih tanggal pengiriman</label>
+                <input type="date" class="form-control" id="tanggal" name="tanggal" value="{{ $deliveryDate }}">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Tampilkan</button>
+                <a href="{{ route('schedule.index') }}" class="btn btn-outline-secondary">Semua tanggal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
 @forelse ($groups as $date => $orders)
     @php
         $d = \Illuminate\Support\Carbon::parse($date);

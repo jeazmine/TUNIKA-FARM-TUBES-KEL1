@@ -13,7 +13,11 @@
             <label class="form-label" for="q">Cari</label>
             <input class="form-control" type="search" id="q" name="q" value="{{ $q }}" placeholder="Kode atau nama pembeli">
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-lg-2">
+            <label class="form-label" for="tanggal">Tanggal kirim</label>
+            <input class="form-control" type="date" id="tanggal" name="tanggal" value="{{ $deliveryDate }}">
+        </div>
+        <div class="col-6 col-lg-2">
             <label class="form-label" for="status">Status</label>
             <select class="form-select" id="status" name="status">
                 <option value="aktif" @selected($status === 'aktif')>Aktif</option>
@@ -32,7 +36,7 @@
                 <option value="total" @selected($sort === 'total')>Total terbesar</option>
             </select>
         </div>
-        <div class="col-12 col-lg-3 d-flex gap-2">
+        <div class="col-12 col-lg-2 d-flex gap-2">
             <button class="btn btn-primary flex-grow-1" type="submit">Terapkan</button>
             <a class="btn btn-outline-secondary" href="{{ route('orders.index') }}" title="Hapus filter">Reset</a>
         </div>

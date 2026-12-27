@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Validation\Rule;
 
 class CatalogController extends Controller
 {
@@ -51,7 +50,8 @@ class CatalogController extends Controller
             'landmark' => ['required', 'string', 'min:3', 'max:150'],
             'delivery_date' => [
                 'required',
-                Rule::in(Order::deliveryDates()),
+                'date',
+                'after_or_equal:today',
             ],
             'notes' => ['nullable', 'string', 'max:200'],
             'qty' => ['array'],
@@ -62,7 +62,9 @@ class CatalogController extends Controller
             'landmark.min' => 'Patokan lokasi terlalu singkat.',
             'lat.required' => 'Tandai lokasi pengiriman pada peta.',
             'lng.required' => 'Tandai lokasi pengiriman pada peta.',
-            'delivery_date.in' => 'Pilih salah satu hari kirim (Senin, Rabu, atau Jumat).',
+            'delivery_date.required' => 'Pilih tanggal pengiriman.',
+            'delivery_date.date' => 'Format tanggal pengiriman tidak valid.',
+            'delivery_date.after_or_equal' => 'Tanggal pengiriman tidak boleh sebelum hari ini.',
         ]);
 
         // Periksa jumlah produk.

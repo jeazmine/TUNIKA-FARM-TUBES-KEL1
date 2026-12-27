@@ -17,8 +17,14 @@ class OrderController extends Controller
         $status = $request->query('status', 'aktif');
         $sort = $request->query('urut', 'kirim');
         $q = trim((string) $request->query('q'));
+        $deliveryDate = $request->query('tanggal');
+
+        $request->validate([
+            'tanggal' => ['nullable', 'date'],
+        ]);
 
         $orders = Order::with('customer', 'items.product')
+            ->when($deliveryDate, fn ($x) => $x->whereDate('delivery_date', $deliveryDate))
             ->when($status === 'aktif', fn ($x) => $x->whereIn('status', Order::OPEN))
             ->when(array_key_exists($status, Order::STATUSES), fn ($x) => $x->where('status', $status))
             ->when($q !== '', fn ($x) => $x->where(function ($w) use ($q) {
@@ -31,7 +37,7 @@ class OrderController extends Controller
             ->when($sort === 'total', fn ($x) => $x->orderByDesc('total'))
             ->paginate(15)->withQueryString();
 
-        return view('orders.index', compact('orders', 'status', 'sort', 'q'));
+        return view('orders.index', compact('orders', 'status', 'sort', 'q', 'deliveryDate'));
     }
 
     public function show(Order $order)
