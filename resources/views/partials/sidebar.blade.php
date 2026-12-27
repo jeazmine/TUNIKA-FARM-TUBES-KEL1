@@ -14,7 +14,8 @@
 ];
 
 $ownerMenu = [
-    ['reports.index', 'Laporan Keuangan', 'reports.*', 'chart'],
+    ['reports.index', 'Laporan Keuangan', 'reports.index', 'chart'],
+    ['reports.sales-monthly', 'Penjualan Bulanan', 'reports.sales-monthly', 'chart'],
     ['products.index', 'Produk & Harga', 'products.*', 'leaf'],
     ['users.index', 'Kelola Pengguna', 'users.*', 'user-cog'],
 ];

@@ -228,6 +228,7 @@ Route::middleware('auth')->prefix('admin')->group(function () {
 
         // Laporan
         Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/laporan/penjualan-bulanan', [ReportController::class, 'salesMonthly'])->name('reports.sales-monthly');
         Route::get('/laporan/csv', [ReportController::class, 'csv'])->name('reports.csv');
         Route::get('/laporan/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
 

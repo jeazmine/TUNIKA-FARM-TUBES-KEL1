@@ -16,6 +16,44 @@ class ReportController extends Controller
         return view('reports.index', $this->build($request));
     }
 
+    public function salesMonthly(Request $request)
+    {
+        $validated = $request->validate([
+            'bulan' => ['nullable', 'integer', 'between:1,12'],
+            'tahun' => ['nullable', 'integer', 'between:2000,2100'],
+        ]);
+
+        $month = (int) ($validated['bulan'] ?? today()->month);
+        $year = (int) ($validated['tahun'] ?? today()->year);
+        $from = Carbon::create($year, $month, 1)->startOfDay();
+        $to = $from->copy()->endOfMonth()->endOfDay();
+
+        $orders = Order::paid()
+            ->whereBetween('paid_at', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('paid_at')
+            ->orderBy('id')
+            ->get();
+
+        $daily = $orders->groupBy(fn (Order $order) => $order->paid_at->toDateString())
+            ->map(fn ($rows) => [
+                'count' => $rows->count(),
+                'total' => $rows->sum('total'),
+            ]);
+
+        return view('reports.sales-monthly', [
+            'month' => $month,
+            'year' => $year,
+            'from' => $from,
+            'to' => $to,
+            'orders' => $orders,
+            'daily' => $daily,
+            'transactionCount' => $orders->count(),
+            'revenue' => $orders->sum('total'),
+            'years' => collect(range(max(2000, today()->year - 9), today()->year))
+                ->push($year)->unique()->sortDesc()->values(),
+        ]);
+    }
+
     public function csv(Request $request)
     {
         $r = $this->build($request);
@@ -76,7 +114,21 @@ class ReportController extends Controller
             ]);
         });
 
-        $expenseRows = Expense::whereDate('spent_at', '>=', $from->toDateString())->whereDate('spent_at', '<=', $to->toDateString())->get()
+        $incomeDetails = $paid->map(fn ($o) => [
+            'date' => $o->paid_at,
+            'code' => $o->code,
+            'customer' => $o->customer->name,
+            'amount' => $o->total,
+        ]);
+
+        $expenseDetails = Expense::with('user')
+            ->whereDate('spent_at', '>=', $from->toDateString())
+            ->whereDate('spent_at', '<=', $to->toDateString())
+            ->orderBy('spent_at')
+            ->orderBy('id')
+            ->get();
+
+        $expenseRows = $expenseDetails
             ->map(fn ($e) => [
                 'date' => $e->spent_at, 'type' => 'Pengeluaran', 'category' => $e->category,
                 'description' => $e->description, 'amount' => $e->amount,
@@ -96,6 +148,8 @@ class ReportController extends Controller
             'from' => $from,
             'to' => $to,
             'transactions' => $transactions,
+            'incomeDetails' => $incomeDetails,
+            'expenseDetails' => $expenseDetails,
             'daily' => $daily,
             'byCategory' => $expenseRows->groupBy('category')->map->sum('amount')->sortDesc(),
             'income' => $income,

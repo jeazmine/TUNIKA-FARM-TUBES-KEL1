@@ -78,23 +78,57 @@
     </div>
 </div>
 
-<div class="card"><div class="card-body">
-    <h2 class="card-title">Detail transaksi</h2>
-    <div class="table-responsive">
-        <table class="table align-middle" style="min-width: 640px">
-            <thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th class="text-end">Jumlah</th></tr></thead>
-            <tbody>
-                @forelse ($transactions as $t)
-                    <tr>
-                        <td class="text-nowrap">{{ tgl($t['date']) }}</td>
-                        <td><span class="badge {{ $t['type'] === 'Pemasukan' ? 'text-bg-success' : 'text-bg-danger' }}">{{ $t['type'] === 'Pemasukan' ? 'Masuk' : 'Keluar' }}</span></td>
-                        <td>{{ $t['category'] }}</td><td>{{ $t['description'] }}</td><td class="text-end">{{ rupiah($t['amount']) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada transaksi.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card"><div class="card-body">
+            <h2 class="card-title">Rincian pemasukan · {{ $paidCount }} pesanan lunas</h2>
+            <div class="table-responsive">
+                <table class="table align-middle" style="min-width: 620px">
+                    <thead><tr><th>Tanggal bayar</th><th>Kode pesanan</th><th>Pelanggan</th><th class="text-end">Jumlah</th></tr></thead>
+                    <tbody>
+                        @forelse ($incomeDetails as $detail)
+                            <tr>
+                                <td class="text-nowrap">{{ tgl($detail['date']) }}</td>
+                                <td>{{ $detail['code'] }}</td>
+                                <td>{{ $detail['customer'] }}</td>
+                                <td class="text-end text-nowrap">{{ rupiah($detail['amount']) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-center text-muted py-4">Tidak ada pemasukan di periode ini.</td></tr>
+                        @endforelse
+                        @if ($incomeDetails->isNotEmpty())
+                            <tr class="fw-bold"><td colspan="3">Total pemasukan</td><td class="text-end">{{ rupiah($income) }}</td></tr>
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+        </div></div>
     </div>
-</div></div>
+    <div class="col-12">
+        <div class="card"><div class="card-body">
+            <h2 class="card-title">Rincian pengeluaran · {{ $expenseDetails->count() }} catatan</h2>
+            <div class="table-responsive">
+                <table class="table align-middle" style="min-width: 720px">
+                    <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Oleh</th><th class="text-end">Jumlah</th></tr></thead>
+                    <tbody>
+                        @forelse ($expenseDetails as $detail)
+                            <tr>
+                                <td class="text-nowrap">{{ tgl($detail->spent_at) }}</td>
+                                <td>{{ $detail->category }}</td>
+                                <td>{{ $detail->description }}</td>
+                                <td>{{ $detail->user?->name ?? '—' }}</td>
+                                <td class="text-end text-nowrap">{{ rupiah($detail->amount) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada pengeluaran di periode ini.</td></tr>
+                        @endforelse
+                        @if ($expenseDetails->isNotEmpty())
+                            <tr class="fw-bold"><td colspan="4">Total pengeluaran</td><td class="text-end">{{ rupiah($expense) }}</td></tr>
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+        </div></div>
+    </div>
+</div>
 @endsection
