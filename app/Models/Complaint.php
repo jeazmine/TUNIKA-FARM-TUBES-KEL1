@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Complaint extends Model
 {
-    public const TYPES = [
+        public const TYPES = [
         'rusak' => 'Sayur rusak atau layu',
         'salah' => 'Sayur yang dikirim salah',
         'kurang' => 'Jumlah kurang',
         'belum_sampai' => 'Pesanan belum sampai',
+        'salah_alamat' => 'Dikirim ke alamat yang salah',
         'lainnya' => 'Lainnya',
     ];
 
