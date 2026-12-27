@@ -43,13 +43,19 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Password</label>
                         <input type="password" name="password" class="form-control"
-                               placeholder="Minimal 8 karakter" required>
+                               placeholder="Masukkan password"
+                               minlength="8" required>
+                        <small class="text-danger d-block mt-1">
+                            <i class="fas fa-exclamation-circle"></i>
+                            Password minimal 8 karakter.
+                        </small>
                     </div>
 
                     <div class="mb-4">
                         <label class="form-label fw-semibold">Konfirmasi Password</label>
                         <input type="password" name="password_confirmation" class="form-control"
-                               placeholder="Ulangi password" required>
+                               placeholder="Ulangi password"
+                               minlength="8" required>
                     </div>
 
                     <button type="submit" class="btn btn-success w-100 py-2">Daftar Sekarang</button>

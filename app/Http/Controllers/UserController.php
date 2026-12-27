@@ -3,26 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
-use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 /** Kelola akun pemilik, staf, dan akses akun pelanggan — khusus pemilik. */
 class UserController extends Controller
 {
     public function index()
-    {
-        $users = User::orderBy('role')->orderBy('name')->get();
+{
+    $users = User::orderBy('role')->orderBy('name')->get();
 
-        $customers = Customer::query()
-            ->select(['id', 'name', 'whatsapp', 'address', 'created_at'])
-            ->latest()
-            ->get();
-
-        return view('users.index', compact('users', 'customers'));
-    }
+    return view('users.index', compact('users'));
+}
 
     public function create()
     {
@@ -78,32 +71,7 @@ class UserController extends Controller
      * Detail akun pelanggan untuk pemilik.
      * Password tidak pernah ditampilkan karena tersimpan dalam bentuk hash.
      */
-    public function showCustomer(Customer $customer)
-    {
-        return view('users.customer-detail', compact('customer'));
-    }
-
-    /** Mengganti password akun pelanggan tanpa mengetahui password lamanya. */
-    public function updateCustomerPassword(Request $request, Customer $customer)
-    {
-        $data = $request->validate([
-            'password' => ['required', 'confirmed', Password::min(8)],
-        ], [
-            'password.required' => 'Password baru wajib diisi.',
-            'password.min' => 'Password pelanggan minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-        ]);
-
-        // Model Customer menggunakan cast password => hashed.
-        $customer->password = $data['password'];
-        $customer->save();
-
-        ActivityLog::record("Mengganti password akun pelanggan {$customer->name}");
-
-        return redirect()
-            ->route('users.customers.show', $customer)
-            ->with('success', 'Password pelanggan berhasil diperbarui.');
-    }
+   
 
     public function destroy(Request $request, User $user)
     {

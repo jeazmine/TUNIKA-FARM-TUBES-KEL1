@@ -90,6 +90,21 @@ Route::post('/logout', [LoginController::class, 'logout'])
 
 Route::middleware('guest:customer')->group(function () {
 
+    Route::get('/lupa-password', [CustomerAuthController::class, 'showForgotPassword'])
+        ->name('customer.password.forgot');
+    Route::post('/lupa-password', [CustomerAuthController::class, 'sendResetOtp'])
+        ->middleware('throttle:5,1')
+        ->name('customer.password.otp.send');
+    Route::get('/verifikasi-otp', [CustomerAuthController::class, 'showVerifyResetOtp'])
+        ->name('customer.password.otp');
+    Route::post('/verifikasi-otp', [CustomerAuthController::class, 'verifyResetOtp'])
+        ->middleware('throttle:10,1')
+        ->name('customer.password.otp.verify');
+    Route::get('/password-baru', [CustomerAuthController::class, 'showResetPassword'])
+        ->name('customer.password.reset');
+    Route::post('/password-baru', [CustomerAuthController::class, 'resetPassword'])
+        ->name('customer.password.update');
+
     Route::get('/daftar', [CustomerAuthController::class, 'showRegister'])
         ->name('customer.register');
 
@@ -221,11 +236,5 @@ Route::middleware('auth')->prefix('admin')->group(function () {
             ->parameters(['pengguna' => 'user'])
             ->names('users');
 
-        // Detail pelanggan dan penggantian password akun pelanggan.
-        Route::get('/pengguna/pelanggan/{customer}', [UserController::class, 'showCustomer'])
-            ->name('users.customers.show');
-
-        Route::patch('/pengguna/pelanggan/{customer}/password', [UserController::class, 'updateCustomerPassword'])
-            ->name('users.customers.password');
     });
 });

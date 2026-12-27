@@ -1,4 +1,3 @@
-
 @extends('layouts.public')
 
 @section('title', 'Login Pelanggan')
@@ -47,13 +46,25 @@
                                required>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Password</label>
                         <input type="password"
                                name="password"
                                class="form-control"
                                placeholder="Masukkan password"
                                required>
+
+                        <small class="text-danger d-block mt-1">
+                            <i class="fas fa-exclamation-circle"></i>
+                            Password minimal 8 karakter.
+                        </small>
+                    </div>
+
+                    <div class="text-end mb-3">
+                        <a href="{{ route('customer.password.forgot') }}"
+                           class="text-success text-decoration-none small">
+                            Lupa Password?
+                        </a>
                     </div>
 
                     <button type="submit" class="btn btn-success w-100 py-2">
