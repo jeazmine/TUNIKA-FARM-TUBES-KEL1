@@ -75,7 +75,8 @@
                         </a>
                     </div>
                 </div>
-
+                
+                @include('public._midtrans')
                 {{-- PEMBAYARAN --}}
                 <div class="card">
                     <div class="card-body d-flex flex-column gap-3">

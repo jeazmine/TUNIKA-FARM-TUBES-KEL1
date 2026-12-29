@@ -256,3 +256,9 @@ Route::middleware('auth')->prefix('admin')->group(function () {
 
     });
 });
+Route::middleware('auth:customer')->group(function () {
+    Route::post('/bayar/midtrans', [\App\Http\Controllers\Public\MidtransController::class, 'token'])
+        ->middleware('throttle:10,1')->name('midtrans.token');
+    Route::get('/midtrans/selesai/{orderId}', [\App\Http\Controllers\Public\MidtransController::class, 'finish'])
+        ->name('midtrans.finish');
+});

@@ -32,3 +32,4 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/meja/{table}', [MejaController::class, 'show'])
         ->missing(fn () => response()->json(['message' => 'Data tidak ditemukan'], 404));
 });
+Route::post('/midtrans/notification', [\App\Http\Controllers\Public\MidtransController::class, 'notification']);
